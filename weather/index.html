@@ -25,7 +25,7 @@
   --wash:light-dark(rgba(77,109,148,.08),rgba(134,166,204,.10))}
 *{box-sizing:border-box;min-width:0}
 html{-webkit-text-size-adjust:100%}
-body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
+body{overscroll-behavior-y:contain;margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
 main{padding:clamp(28px,5vw,64px) max(5vw,18px) 48px}
 .col{max-width:680px;margin:0 auto}
 .wide{max-width:960px;margin:0 auto}
@@ -57,6 +57,11 @@ svg text{fill:var(--sub);font-size:11.5px;font-family:"Noto Sans JP",sans-serif;
 svg .lbl{fill:var(--ink);font-size:12.5px;font-weight:500}
 .gl{stroke:var(--grid);stroke-width:1}
 .cross{stroke:var(--sub);stroke-width:1}
+#ptr{position:fixed;top:env(safe-area-inset-top);left:50%;width:34px;height:34px;margin-left:-17px;border-radius:50%;background:var(--panel);border:1px solid var(--rule);display:flex;align-items:center;justify-content:center;z-index:20;pointer-events:none;opacity:0;transform:translateY(-44px)}
+#ptr svg{width:16px;height:16px;color:var(--sub)}
+#ptr.anim{transition:transform .2s,opacity .2s}
+#ptr.spin svg{animation:spin 1s linear infinite}
+@media(prefers-reduced-motion:reduce){#ptr.spin svg{animation:none}}
 .tip{position:fixed;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.7;box-shadow:0 6px 24px rgba(0,0,0,.12);display:none;z-index:10;min-width:180px}
 .tip .t{font-weight:700;margin-bottom:2px}
 .tip .r{display:flex;justify-content:space-between;gap:16px}
@@ -215,6 +220,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-o
     </footer>
   </article>
 </main>
+<div id="ptr" aria-hidden="true"><svg viewBox="0 0 20 20"><path d="M16 10a6 6 0 1 1-1.8-4.3M16.2 3.2v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></div>
 <div class="tip" id="tip"></div>
 <script src="app.js"></script>
 </body>

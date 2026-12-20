@@ -265,6 +265,19 @@ const ro=new ResizeObserver(()=>{ clearTimeout(window._rz); window._rz=setTimeou
 addEventListener("scroll",unhover,{passive:true});
 document.addEventListener("pointerdown",e=>{ if(!e.target.closest("svg")) unhover(); });
 $("refresh").onclick=load;
+// pull down at the top of the page to refresh
+{ const ptr=$("ptr"), ic=ptr.firstElementChild, TH=80; let x0=0,y0=null,dy=0,on=false;
+  const pose=d=>{ ptr.style.opacity=Math.min(1,d/TH); ptr.style.transform=`translateY(${Math.min(d*.5,48)-44}px)`; ic.style.transform=`rotate(${d*3}deg)`; };
+  const rest=()=>{ ptr.classList.add("anim"); ptr.style.opacity=0; ptr.style.transform="translateY(-44px)"; ic.style.transform=""; setTimeout(()=>ptr.classList.remove("anim"),250); };
+  addEventListener("touchstart",e=>{ y0=null; if(e.touches.length!==1||busy||$("app").hidden||scrollY>0) return; x0=e.touches[0].clientX; y0=e.touches[0].clientY; dy=0; on=false; ptr.classList.remove("anim"); },{passive:true});
+  addEventListener("touchmove",e=>{ if(y0==null) return; const t=e.touches[0], dx=t.clientX-x0; dy=t.clientY-y0;
+    if(!on){ if(Math.abs(dx)>8&&Math.abs(dx)>Math.abs(dy)||dy<-8){ y0=null; return; } if(dy>8&&scrollY<=0) on=true; else return; }
+    pose(dy-8); },{passive:true});
+  const end=()=>{ if(y0==null) return; const go=on&&dy>=TH; y0=null;
+    if(!go){ if(on) rest(); on=false; return; }
+    on=false; ptr.classList.add("anim","spin"); ptr.style.opacity=1; ptr.style.transform="translateY(10px)";
+    Promise.all([load(),new Promise(r=>setTimeout(r,600))]).finally(()=>{ ptr.classList.remove("spin"); rest(); }); };
+  addEventListener("touchend",end,{passive:true}); addEventListener("touchcancel",end,{passive:true}); }
 $("change").onclick=()=>openPicker(false);
 $("closepick").onclick=closePicker;
 $("geo").onclick=locate;
