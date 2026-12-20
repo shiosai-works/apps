@@ -65,12 +65,6 @@ function wxEn(code){
 const PREF = {"11":"北海道（宗谷）","12":"北海道（上川）","13":"北海道（留萌）","14":"北海道（石狩）","15":"北海道（空知）","16":"北海道（後志）","17":"北海道（網走・北見・紋別）","18":"北海道（根室）","19":"北海道（釧路）","20":"北海道（十勝）","21":"北海道（胆振）","22":"北海道（日高）","23":"北海道（渡島）","24":"北海道（檜山）",
   "31":"青森県","32":"秋田県","33":"岩手県","34":"宮城県","35":"山形県","36":"福島県","40":"茨城県","41":"栃木県","42":"群馬県","43":"埼玉県","44":"東京都","45":"千葉県","46":"神奈川県","48":"長野県","49":"山梨県","50":"静岡県","51":"愛知県","52":"岐阜県","53":"三重県","54":"新潟県","55":"富山県","56":"石川県","57":"福井県",
   "60":"滋賀県","61":"京都府","62":"大阪府","63":"兵庫県","64":"奈良県","65":"和歌山県","66":"岡山県","67":"広島県","68":"島根県","69":"鳥取県","71":"徳島県","72":"香川県","73":"愛媛県","74":"高知県","81":"山口県","82":"福岡県","83":"大分県","84":"長崎県","85":"佐賀県","86":"熊本県","87":"宮崎県","88":"鹿児島県","91":"沖縄県（本島）","92":"沖縄県（大東島）","93":"沖縄県（宮古島）","94":"沖縄県（八重山）"};
-const ICON = {
-  sun:`<circle cx="20" cy="20" r="7.5" fill="#d97757"/><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M20 3.5v4M20 32.5v4M3.5 20h4M32.5 20h4M8.3 8.3l2.8 2.8M28.9 28.9l2.8 2.8M8.3 31.7l2.8-2.8M28.9 11.1l2.8-2.8"/></g>`,
-  cloud:`<circle cx="26" cy="13" r="6" fill="#d97757"/><path d="M11 31h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 31z" fill="#e8e6dc" stroke="#141413" stroke-width="1.6" stroke-linejoin="round"/>`,
-  rain:`<path d="M11 24h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 24z" fill="#d97757"/><g stroke="#6a9bcc" stroke-width="2.4" stroke-linecap="round"><path d="M13 29l-1.6 4M20 29l-1.6 4M27 29l-1.6 4"/></g>`,
-  snow:`<path d="M11 24h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 24z" fill="#d97757"/><g fill="#6a9bcc"><circle cx="13" cy="31" r="1.8"/><circle cx="20" cy="33" r="1.8"/><circle cx="27" cy="31" r="1.8"/></g>`
-};
 
 const $ = id => document.getElementById(id);
 const pad = n => String(n).padStart(2,"0");
@@ -285,7 +279,7 @@ function renderTable(){
 // ---------- forecast render ----------
 const zen=x=>String(x??"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCodeAt(0)-0xFEE0));
 const clean=x=>zen(x).replace(/　海上　では　/g,"、海上では").replace(/　/g,"");
-const icon=c=>{ const k=String(c||"")[0]; return `<svg viewBox="0 0 40 40" aria-hidden="true">${k==="1"?ICON.sun:k==="2"?ICON.cloud:k==="4"?ICON.snow:k==="3"?ICON.rain:""}</svg>`; };
+const icon=c=>`<div class="ic">${wxIcon(c)}</div>`;
 const ymd=s=>String(s).slice(0,10);
 const jstDate=d=>{ const j=jst(d); return `${j.getUTCFullYear()}-${pad(j.getUTCMonth()+1)}-${pad(j.getUTCDate())}`; };
 function dayName(s){ const diff=Math.round((Date.parse(ymd(s))-Date.parse(todayStr()))/864e5); const d=new Date(ymd(s)+"T00:00:00Z");
