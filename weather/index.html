@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>天気概況</title>
+<meta name="description" content="気象庁のアメダスと天気予報から、選んだ地点の過去24時間の観測と、これからの見通しを読みやすくまとめる個人用の天気アプリ。">
+<meta name="theme-color" content="#faf9f5">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="天気概況">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Serif+JP:wght@500;600&display=swap" rel="stylesheet">
+<style>
+
+:root,:root[data-theme]{color-scheme:light;
+  --bg:light-dark(#faf9f5,#1f1e1d);--ink:light-dark(#141413,#f0eee6);--sub:light-dark(#6b6a65,#a6a39a);
+  --rule:light-dark(#e3e0d6,#3a3936);--grid:light-dark(#ecE9e0,#2c2b29);--panel:light-dark(#f0eee6,#262624);
+  --temp:light-dark(#c6613f,#e08a6a);--rain:light-dark(#4d6d94,#86a6cc);--line:light-dark(#3d3d3a,#d6d3ca);
+  --wash:light-dark(rgba(77,109,148,.08),rgba(134,166,204,.10))}
+*{box-sizing:border-box;min-width:0}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.7 "Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;overflow-x:clip}
+main{padding:clamp(28px,5vw,64px) max(5vw,18px) 48px}
+.col{max-width:680px;margin:0 auto}
+.wide{max-width:960px;margin:0 auto}
+.head{display:flex;flex-wrap:nowrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 18px}
+.upd{flex:none}
+h1{font-family:"Noto Serif JP",serif;font-weight:600;font-size:clamp(24px,3.6vw,30px);line-height:1.3;margin:0;white-space:nowrap;display:flex;align-items:center;gap:10px}
+.wx{width:1.4em;height:1.4em;flex:none}
+.dek{font-size:15.5px;line-height:1.65;margin:0 0 32px;color:var(--ink)}
+.nb,.dek b{white-space:nowrap}
+.dek b{font-weight:500;border-bottom:1.5px solid var(--temp)}
+.figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);margin:0 0 40px}
+.fig{padding:12px 12px 0 0}
+.fig+.fig{padding-left:16px;border-left:1px solid var(--rule)}
+.fig dt{font-size:12.5px;color:var(--sub)}
+.fig dd{margin:0}
+.fig .v{font-family:"Noto Serif JP",serif;font-weight:500;font-size:clamp(24px,3.4vw,32px);line-height:1.25;font-variant-numeric:tabular-nums}
+.fig .v small{font-family:"Noto Sans JP",sans-serif;font-size:13px;color:var(--sub);margin-left:3px}
+.fig .n{font-size:12.5px;color:var(--sub);line-height:1.55;margin-top:2px}
+@media(max-width:640px){.figs{grid-template-columns:repeat(2,minmax(0,1fr))}.fig:nth-child(3){padding-left:0;border-left:0}.fig:nth-child(n+3){margin-top:14px;border-top:1px solid var(--rule)}}
+figure{margin:0 0 44px}
+figcaption{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:baseline;gap:4px 16px;margin-bottom:6px}
+figcaption h2{font-family:"Noto Serif JP",serif;font-weight:600;font-size:17px;margin:0;line-height:1.5}
+figcaption span{font-size:13px;color:var(--sub)}
+.note{font-size:13px;color:var(--sub);margin:6px 0 0}
+h3{font-size:14px;font-weight:700;margin:0;display:flex;justify-content:space-between;gap:8px;align-items:baseline}
+h3 span{font-weight:400;font-size:13px;color:var(--sub);font-variant-numeric:tabular-nums}
+.multi{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:28px 36px;border-top:1px solid var(--ink);padding-top:14px;margin-bottom:44px}
+@media(max-width:640px){.multi{grid-template-columns:minmax(0,1fr)}}
+h2.sec{font-family:"Noto Serif JP",serif;font-weight:600;font-size:17px;margin:0 0 10px}
+svg{display:block;width:100%;overflow:visible;touch-action:pan-y}
+svg text{fill:var(--sub);font-size:11.5px;font-family:"Noto Sans JP",sans-serif;font-variant-numeric:tabular-nums}
+svg .lbl{fill:var(--ink);font-size:12.5px;font-weight:500}
+.gl{stroke:var(--grid);stroke-width:1}
+.cross{stroke:var(--sub);stroke-width:1}
+.tip{position:fixed;pointer-events:none;background:var(--bg);border:1px solid var(--rule);border-radius:6px;padding:10px 12px;font-size:13px;line-height:1.7;box-shadow:0 6px 24px rgba(0,0,0,.12);display:none;z-index:10;min-width:180px}
+.tip .t{font-weight:700;margin-bottom:2px}
+.tip .r{display:flex;justify-content:space-between;gap:16px}
+.tip .r span{color:var(--sub)}
+details{border-top:1px solid var(--rule);border-bottom:1px solid var(--rule);margin-bottom:40px}
+summary{cursor:pointer;padding:14px 0;font-weight:500;list-style-position:inside}
+summary:focus-visible,button:focus-visible{outline:2px solid var(--temp);outline-offset:3px}
+.scroll{overflow-x:auto;max-height:480px;overflow-y:auto;margin-bottom:16px}
+table{width:100%;border-collapse:collapse;font-size:13.5px;font-variant-numeric:tabular-nums}
+th,td{padding:6px 8px;border-bottom:1px solid var(--grid);text-align:right;white-space:nowrap}
+th{position:sticky;top:0;background:var(--bg);color:var(--sub);font-weight:500;border-bottom:1px solid var(--rule)}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+footer{font-size:13px;color:var(--sub);line-height:1.8}
+footer a{color:inherit;text-underline-offset:3px}
+.upd{display:inline-flex;align-items:center;gap:6px;min-height:44px;padding:0 14px;font-size:13px;color:var(--sub);border-color:var(--rule);font-variant-numeric:tabular-nums}
+.upd svg{width:15px;height:15px}
+.upd:hover{background:var(--panel);color:var(--ink)}
+.upd:disabled{opacity:1;color:var(--sub);background:transparent}
+.upd:disabled svg{animation:spin 1s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+@media(prefers-reduced-motion:reduce){.upd:disabled svg{animation:none}}
+button{font:inherit;font-size:14px;min-height:44px;padding:0 18px;border-radius:999px;border:1px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer}
+button:hover{background:var(--ink);color:var(--bg)}
+button:disabled{opacity:.45;cursor:default;background:transparent;color:var(--ink)}
+#status{font-size:13px;color:var(--sub);margin:-8px 0 16px}
+#status:empty{display:none}
+.ol{margin-bottom:48px}
+.ol h2.sec{border-bottom:1px solid var(--ink);padding-bottom:8px;margin-bottom:14px}
+.days{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-bottom:28px}
+.day{padding-right:14px}
+.day+.day{padding-left:14px;border-left:1px solid var(--rule)}
+.day .d{font-size:12.5px;color:var(--sub)}
+.day svg{width:38px;height:38px;display:block;margin:6px 0 4px}
+.day .w{font-weight:500;font-size:14.5px;line-height:1.5}
+.day .t{font-family:"Noto Serif JP",serif;font-size:17px;margin-top:4px;font-variant-numeric:tabular-nums}
+.day .t .mx{color:var(--temp)}.day .t .mn{color:var(--rain)}
+.day .s{font-size:12.5px;color:var(--sub);line-height:1.55;margin-top:4px}
+.pops{margin:8px 0 28px}
+.pr{display:grid;grid-template-columns:8.5em minmax(0,1fr) 3em;align-items:center;gap:10px;font-size:13px;padding:3px 0;font-variant-numeric:tabular-nums}
+.pr span{color:var(--sub)}
+.pr i{display:block;height:10px;background:var(--panel);border-radius:2px;overflow:hidden}
+.pr i b{display:block;height:100%;background:var(--rain)}
+.pr em{font-style:normal;text-align:right;font-weight:500}
+.week{display:grid;grid-template-columns:repeat(7,minmax(64px,1fr));margin:8px 0 28px;min-width:448px}
+.wd{text-align:center;padding:6px 2px;font-size:12.5px;font-variant-numeric:tabular-nums}
+.wd+.wd{border-left:1px solid var(--rule)}
+.wd .d{color:var(--sub)}
+.wd .d.sun{color:var(--temp)}.wd .d.sat{color:var(--rain)}
+.wd svg{width:30px;height:30px;display:block;margin:4px auto}
+.wd .t{font-size:13.5px}.wd .t .mx{color:var(--temp)}.wd .t .mn{color:var(--rain)}
+.wd .p{color:var(--sub)}
+.ov{background:var(--panel);padding:14px 16px;border-radius:4px}
+.ov p{margin:6px 0 0;font-size:14px;line-height:1.7}
+@media(max-width:480px){h1{font-size:21px;gap:7px}.upd{padding:0 10px;font-size:12px;gap:5px;flex:none}}
+@media(max-width:400px){h1{font-size:19px;gap:6px}.upd{padding:0 8px}}
+@media(max-width:560px){.days{grid-template-columns:minmax(0,1fr)}.day,.day+.day{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;padding:10px 0;border-left:0;border-top:1px solid var(--rule)}.day:first-child{border-top:0;padding-top:0}.day svg{grid-column:1;grid-row:1/span 4;margin:2px 0 0}.day>:not(svg){grid-column:2}.day .t{margin-top:0}}
+
+main{padding-top:max(clamp(28px,5vw,64px),env(safe-area-inset-top));padding-left:max(5vw,18px,env(safe-area-inset-left));padding-right:max(5vw,18px,env(safe-area-inset-right));padding-bottom:max(48px,env(safe-area-inset-bottom))}
+[hidden]{display:none!important}
+.place{font-size:13px;color:var(--sub);margin:-10px 0 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.link{min-height:32px;padding:0 10px;font-size:13px;border-color:var(--rule);color:var(--sub)}
+.link:hover{background:var(--panel);color:var(--ink)}
+#pick{max-width:680px;margin:0 auto 48px}
+#pick h1{margin-bottom:10px}
+#pick .lead{font-size:15px;margin:0 0 22px}
+.geo{width:100%;justify-content:center;display:flex;align-items:center;gap:8px;background:var(--ink);color:var(--bg);font-weight:500}
+.geo:hover{opacity:.9;background:var(--ink);color:var(--bg)}
+.geo svg{width:18px;height:18px}
+#geostatus{font-size:13px;color:var(--sub);margin:8px 0 0;min-height:1em}
+.or{display:flex;align-items:center;gap:12px;color:var(--sub);font-size:13px;margin:20px 0 14px}
+.or::before,.or::after{content:"";flex:1;border-top:1px solid var(--rule)}
+.fields{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:10px;margin-bottom:12px}
+@media(max-width:520px){.fields{grid-template-columns:minmax(0,1fr)}}
+input,select{font:inherit;font-size:16px;min-height:46px;padding:0 12px;border:1px solid var(--rule);border-radius:8px;background:#fff;color:var(--ink);width:100%}
+input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-offset:1px}
+#list{list-style:none;margin:0;padding:0;border-top:1px solid var(--rule)}
+#list li{border-bottom:1px solid var(--rule)}
+#list li.note{padding:14px 0;font-size:14px;color:var(--sub);border:0}
+#list button{all:unset;box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 12px;width:100%;min-height:48px;padding:10px 4px;cursor:pointer}
+#list button:hover{background:var(--panel)}
+#list button:focus-visible{outline:2px solid var(--temp)}
+#list b{font-weight:500;font-size:15.5px}
+#list span{font-size:12.5px;color:var(--sub)}
+.privacy{font-size:12.5px;color:var(--sub);margin-top:18px}
+</style>
+</head>
+<body>
+<main>
+  <section id="pick" hidden>
+    <div class="head"><h1><svg class="wx" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7.5" fill="#d97757"/><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M20 3.5v4M20 32.5v4M3.5 20h4M32.5 20h4M8.3 8.3l2.8 2.8M28.9 28.9l2.8 2.8M8.3 31.7l2.8-2.8M28.9 11.1l2.8-2.8"/></g></svg>天気概況</h1><button id="closepick" type="button" class="link" hidden>閉じる</button></div>
+    <p class="lead">見たい地点を選んでください。気象庁のアメダスの観測値と、その地域の天気予報を表示します。</p>
+    <button id="geo" type="button" class="geo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.3 6-10A6 6 0 0 0 4 8c0 4.7 6 10 6 10z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="8" r="2.2" fill="currentColor"/></svg>現在地から近い地点を探す</button>
+    <p id="geostatus" aria-live="polite"></p>
+    <div class="or">または</div>
+    <div class="fields">
+      <input id="q" type="search" placeholder="地点名で探す（例：東京、なは）" autocomplete="off" aria-label="地点名で探す">
+      <select id="pref" aria-label="地域から選ぶ"></select>
+    </div>
+    <ul id="list"></ul>
+    <p class="privacy">位置情報は近い地点を探すためにこの端末の中だけで使い、どこにも送りません。選んだ地点はこの端末に保存されます。</p>
+  </section>
+
+  <article id="app" hidden>
+    <div class="col">
+      <div class="head">
+        <h1><svg id="wx" class="wx" viewBox="0 0 40 40" aria-hidden="true"></svg><span id="title">天気概況</span></h1>
+        <button id="refresh" type="button" class="upd" title="最新のデータに更新" aria-label="最終更新（押すと最新のデータに更新）"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16.2 3.2v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="when">—</span></button>
+      </div>
+      <p class="place"><span id="place"></span><button id="change" type="button" class="link">地点を変更</button></p>
+      <p id="status" aria-live="polite"></p>
+      <p class="dek" id="dek">気象庁から観測データを読み込んでいます…</p>
+    </div>
+
+    <div class="wide">
+      <dl class="figs" id="figs"></dl>
+
+      <section class="ol" id="outlook" hidden>
+        <h2 class="sec">これからの見通し</h2>
+        <div class="days" id="days"></div>
+        <h3>降水確率 <span id="poparea"></span></h3>
+        <div class="pops" id="pops"></div>
+        <div id="wkwrap"><h3>週間予報 <span id="weekarea"></span></h3>
+        <div class="scroll"><div class="week" id="week"></div></div></div>
+        <div class="ov" id="ovwrap"><h3>天気概況</h3><div id="ov"></div></div>
+        <p class="note" id="fcnote"></p>
+      </section>
+
+      <figure>
+        <figcaption><h2>気温</h2><span id="range"></span></figcaption>
+        <svg id="ch-temp"></svg>
+        <p class="note">薄く塗った範囲は雨が観測された時間帯。</p>
+      </figure>
+
+      <figure>
+        <figcaption><h2>降水量</h2><span>10分ごとの雨量（mm）</span></figcaption>
+        <svg id="ch-rain"></svg>
+      </figure>
+
+      <div id="multi">
+        <h2 class="sec">そのほかの観測</h2>
+        <div class="multi">
+          <div id="m-hum"><h3>湿度 <span id="v-hum"></span></h3><svg id="ch-hum"></svg></div>
+          <div id="m-pres"><h3>海面気圧 <span id="v-pres"></span></h3><svg id="ch-pres"></svg></div>
+          <div id="m-wind"><h3>風速 <span id="v-wind"></span></h3><svg id="ch-wind"></svg><p class="note">上の矢印は風が吹いていく向き。</p></div>
+          <div id="m-sun"><h3>日照時間 <span id="v-sun"></span></h3><svg id="ch-sun"></svg></div>
+        </div>
+      </div>
+
+      <details>
+        <summary>10分ごとの観測値をすべて見る</summary>
+        <div class="scroll"><table id="tbl"></table></div>
+      </details>
+    </div>
+
+    <footer class="col">
+      <p>出典：気象庁（<a href="https://www.jma.go.jp/bosai/amedas/" target="_blank" rel="noopener">アメダス</a>・<a href="https://www.jma.go.jp/bosai/forecast/" target="_blank" rel="noopener">天気予報</a>）のデータを加工して表示しています。観測値は速報値のため、後日修正されることがあります。開くたびに最新のデータを取得し、圏外のときは前回のデータを表示します。</p>
+    </footer>
+  </article>
+</main>
+<div class="tip" id="tip"></div>
+<script src="app.js"></script>
+</body>
+</html>
