@@ -119,7 +119,8 @@ button:disabled{opacity:.45;cursor:default;background:transparent;color:var(--in
 
 main{padding-top:max(clamp(28px,5vw,64px),env(safe-area-inset-top));padding-left:max(5vw,18px,env(safe-area-inset-left));padding-right:max(5vw,18px,env(safe-area-inset-right));padding-bottom:max(48px,env(safe-area-inset-bottom))}
 [hidden]{display:none!important}
-.place{font-size:13px;color:var(--sub);margin:-10px 0 16px;display:flex;flex-wrap:wrap;gap:4px 12px;align-items:center}
+.place{font-size:13px;color:var(--sub);margin:-10px 0 16px;display:flex;flex-direction:column;align-items:flex-start;gap:8px}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
 .link{min-height:32px;padding:0 10px;font-size:13px;border-color:var(--rule);color:var(--sub)}
 .link:hover{background:var(--panel);color:var(--ink)}
 #pick{max-width:680px;margin:0 auto 48px}
@@ -166,9 +167,13 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-o
     <div class="col">
       <div class="head">
         <h1><svg id="wx" class="wx" viewBox="0 0 40 40" aria-hidden="true"></svg><span id="title">天気概況</span></h1>
-        <button id="refresh" type="button" class="upd" title="最新のデータに更新" aria-label="最終更新（押すと最新のデータに更新）"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16.2 3.2v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="when">—</span></button>
       </div>
-      <p class="place"><span id="place"></span><button id="change" type="button" class="link">地点を変更</button></p>
+      <div class="place"><span id="place"></span>
+        <div class="btns">
+          <button id="refresh" type="button" class="upd" title="最新のデータに更新" aria-label="最終更新（押すと最新のデータに更新）"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16.2 3.2v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="when">—</span></button>
+          <button id="change" type="button" class="upd">地点を変更</button>
+        </div>
+      </div>
       <p id="status" aria-live="polite"></p>
       <p class="dek" id="dek">気象庁から観測データを読み込んでいます…</p>
     </div>

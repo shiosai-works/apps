@@ -59,9 +59,9 @@ function renderList(){
   else { $("list").innerHTML=`<li class="note">地点名を入力するか、地域を選んでください。</li>`; return; }
   $("list").innerHTML=a.slice(0,80).map(s=>`<li><button type="button" data-c="${esc(s.code)}"><b>${esc(s.name)}</b><span>${esc(s.kana)} · ${esc(PREF[s.pref]||"")}</span></button></li>`).join("")||`<li class="note">見つかりませんでした。</li>`;
 }
-function choose(code,km){
+function choose(code){
   const s=TABLE.find(x=>x.code===code); if(!s) return;
-  ST={code:s.code,name:s.name,lat:s.lat,lon:s.lon,km:km??null}; store.set(ST);
+  ST={code:s.code,name:s.name,lat:s.lat,lon:s.lon}; store.set(ST);
   closePicker(); load();
 }
 function locate(){
@@ -72,7 +72,7 @@ function locate(){
     try{ await loadConsts(); }catch(e){ st.textContent="地点一覧を読み込めませんでした。通信状態を確認してください。"; return; }
     const {latitude:la,longitude:lo}=pos.coords;
     let b=null,bd=1e9; for(const s of TABLE){ const d=dist(la,lo,s.lat,s.lon); if(d<bd){bd=d;b=s;} }
-    st.textContent=""; choose(b.code,Math.round(bd));
+    st.textContent=""; choose(b.code);
   }, err=>{ st.textContent= err.code===1 ? "位置情報の利用が許可されていません。設定で許可するか、地点名で探してください。" : "現在地を取得できませんでした。地点名で探してください。"; }, {enableHighAccuracy:false,timeout:15000,maximumAge:600000});
 }
 
@@ -159,7 +159,7 @@ function renderText(){
   $("figs").innerHTML=figs.map(([l,v,u,n])=>`<div class="fig"><dt>${l}</dt><dd><div class="v">${esc(v)}<small>${u}</small></div><div class="n">${esc(n)}</div></dd></div>`).join("");
   $("range").textContent=`${mdhm(F.t)} – ${mdhm(L.t)}`;
   { const j=jst(L.t); $("when").textContent=`${j.getUTCMonth()+1}/${j.getUTCDate()} ${hm(L.t)}`; }
-  $("place").textContent=`アメダス「${ST.name}」${ST.km!=null?`・現在地から約${ST.km}km`:""}`;
+  $("place").textContent=`アメダス「${ST.name}」`;
   $("v-hum").textContent=`${last("hum").hum??"—"}%`;
   $("v-pres").textContent=`${fmt(last("pres").pres)} hPa`;
   $("v-wind").textContent=`${DIRS[last("wind").dir]??"—"} ${fmt(last("wind").wind)} m/s`;
@@ -279,7 +279,7 @@ $("geo").onclick=locate;
 $("q").oninput=renderList;
 $("pref").innerHTML=`<option value="">地域から選ぶ</option>`+Object.entries(PREF).map(([k,v])=>`<option value="${k}">${v}</option>`).join("");
 $("pref").onchange=()=>{ $("q").value=""; renderList(); };
-$("list").onclick=e=>{ const b=e.target.closest("button[data-c]"); if(b) choose(b.dataset.c,null); };
+$("list").onclick=e=>{ const b=e.target.closest("button[data-c]"); if(b) choose(b.dataset.c); };
 document.addEventListener("visibilitychange",()=>{ if(document.visibilityState==="visible"&&ST&&D.length&&Date.now()-D[D.length-1].t.getTime()>20*60e3) load(); });
 
 ST=store.get();
