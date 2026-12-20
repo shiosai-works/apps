@@ -45,11 +45,11 @@ function forecastFor(st){
 
 // ---------- picker ----------
 function openPicker(first){
-  $("pick").hidden=false; $("app").hidden=!!first; $("closepick").hidden=!!first;
-  if(!first) $("pick").scrollIntoView({block:"start"});
+  $("pick").hidden=false; $("app").hidden=true; $("closepick").hidden=!!first;
+  window.scrollTo(0,0);
   renderList();
 }
-function closePicker(){ $("pick").hidden=true; $("app").hidden=false; }
+function closePicker(){ $("pick").hidden=true; $("app").hidden=false; drawAll(); }
 function renderList(){
   if(!TABLE){ $("list").innerHTML=`<li class="note">地点一覧を読み込んでいます…</li>`; return; }
   const q=kata($("q").value.trim()), p=$("pref").value;
@@ -136,21 +136,12 @@ function last(k){ for(let i=D.length-1;i>=0;i--) if(D[i][k]!=null) return D[i]; 
 const has = k => D.some(d=>d[k]!=null);
 const mode = a => { const c={}; a.forEach(x=>{ if(x!=null&&x!==0) c[x]=(c[x]||0)+1; }); return Number(Object.entries(c).sort((a,b)=>b[1]-a[1])[0]?.[0]); };
 function renderText(){
-  const L=D[D.length-1], F=D[0], N=x=>`<span class="nb">${x}</span>`, A=d=>N(ago(d));
-  const tMax=extreme("temp",(a,b)=>a>b), tMin=extreme("temp",(a,b)=>a<b), wMax=extreme("wind",(a,b)=>a>b);
+  const L=D[D.length-1], F=D[0];
+  const wMax=extreme("wind",(a,b)=>a>b);
   const dT=last("temp").temp-F.temp, total=L.cum, r1h=D.slice(-6).reduce((s,d)=>s+(d.rain||0),0);
-  const firstRain=D.find(d=>d.rain>0), lastSun=[...D].reverse().find(d=>d.sun>0), sunTot=D.reduce((s,d)=>s+(d.sun||0),0);
-  const m1=mode(D.slice(0,36).map(d=>d.dir)), m2=mode(D.slice(-36).map(d=>d.dir));
+  const firstRain=D.find(d=>d.rain>0), sunTot=D.reduce((s,d)=>s+(d.sun||0),0);
   const sunny=D.slice(-6).some(d=>d.sun>0);
   $("wx").innerHTML = r1h>0 ? (last("temp").temp<=1?ICON.snow:ICON.rain) : sunny ? ICON.sun : ICON.cloud;
-  const p=[];
-  p.push(`${A(F.t)}から${N((ago(L.t)===hm(L.t)?"今日":"")+ago(L.t))}までの24時間の観測です。`);
-  if(lastSun) p.push(`日差しがあったのは${A(lastSun.t)}頃まで。`);
-  if(tMax) p.push(`気温は<b>${fmt(F.temp)}℃から${fmt(last("temp").temp)}℃</b>へ${dT<-0.5?"下がり":dT>0.5?"上がり":"変わり"}、最高は${A(tMax.t)}の${N(fmt(tMax.temp)+"℃")}、最低は${A(tMin.t)}の${N(fmt(tMin.temp)+"℃")}でした。`);
-  if(firstRain) p.push(`雨は${A(firstRain.t)}頃に降り出し、ここまでの合計は<b>${fmt(total)}ミリ</b>${r1h>0?`、直近1時間でも${N(r1h.toFixed(1)+"ミリ")}降っています`:"です"}。`);
-  else p.push("この24時間、雨は観測されていません。");
-  if(m1&&m2&&m1!==m2) p.push(`風は${DIRS[m1]}寄りから${DIRS[m2]}寄りに変わりました。`);
-  $("dek").innerHTML=p.join("");
   const figs=[["気温",fmt(last("temp").temp),"℃",`24時間前より ${dT>0?"+":dT<0?"−":"±"}${Math.abs(dT).toFixed(1)}℃`],
     ["24時間の降水量",fmt(total),"mm",firstRain?`直近1時間 ${r1h.toFixed(1)}mm`:"降水なし"]];
   if(has("hum")) figs.push(["湿度",last("hum").hum??"—","%",`24時間前 ${F.hum??"—"}%`]);
@@ -158,8 +149,7 @@ function renderText(){
   if(!has("hum")&&has("sun")) figs.push(["日照（24時間）",(sunTot/60).toFixed(1),"時間",`${sunTot}分`]);
   $("figs").innerHTML=figs.map(([l,v,u,n])=>`<div class="fig"><dt>${l}</dt><dd><div class="v">${esc(v)}<small>${u}</small></div><div class="n">${esc(n)}</div></dd></div>`).join("");
   $("range").textContent=`${mdhm(F.t)} – ${mdhm(L.t)}`;
-  { const j=jst(L.t); $("when").textContent=`${j.getUTCMonth()+1}/${j.getUTCDate()} ${hm(L.t)}`; }
-  $("place").textContent=`アメダス「${ST.name}」`;
+  { const j=jst(L.t); $("when").textContent= j.getUTCDate()===jst(new Date()).getUTCDate() ? hm(L.t) : `${j.getUTCMonth()+1}/${j.getUTCDate()} ${hm(L.t)}`; }
   $("v-hum").textContent=`${last("hum").hum??"—"}%`;
   $("v-pres").textContent=`${fmt(last("pres").pres)} hPa`;
   $("v-wind").textContent=`${DIRS[last("wind").dir]??"—"} ${fmt(last("wind").wind)} m/s`;
@@ -258,7 +248,7 @@ function renderFc(){
 }
 
 function renderAll(){
-  if(D.length<2){ $("dek").textContent="この地点の観測データがありません。"; return; }
+  if(D.length<2){ $("status").textContent="この地点の観測データがありません。"; return; }
   addCum(); renderText(); renderFc(); drawAll(); renderTable();
 }
 
