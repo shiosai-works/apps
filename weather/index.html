@@ -139,7 +139,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-o
 #list button:focus-visible{outline:2px solid var(--temp)}
 #list b{font-weight:500;font-size:15.5px}
 #list span{font-size:12.5px;color:var(--sub)}
-.privacy{font-size:12.5px;color:var(--sub);margin-top:18px}
+#list:empty{border-top:0}
 </style>
 </head>
 <body>
@@ -155,7 +155,6 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-o
       <select id="pref" aria-label="地域から選ぶ"></select>
     </div>
     <ul id="list"></ul>
-    <p class="privacy">位置情報は近い地点を探すためにこの端末の中だけで使い、どこにも送りません。選んだ地点はこの端末に保存されます。</p>
   </section>
 
   <article id="app" hidden>

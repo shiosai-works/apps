@@ -56,7 +56,7 @@ function renderList(){
   let a=TABLE;
   if(q) a=a.filter(s=>s.name.includes(q)||s.kana.includes(q)||s.en.toLowerCase().includes(q.toLowerCase()));
   else if(p) a=a.filter(s=>s.pref===p);
-  else { $("list").innerHTML=`<li class="note">地点名を入力するか、地域を選んでください。</li>`; return; }
+  else { $("list").innerHTML=""; return; }
   $("list").innerHTML=a.slice(0,80).map(s=>`<li><button type="button" data-c="${esc(s.code)}"><b>${esc(s.name)}</b><span>${esc(s.kana)} · ${esc(PREF[s.pref]||"")}</span></button></li>`).join("")||`<li class="note">見つかりませんでした。</li>`;
 }
 function choose(code){
@@ -224,12 +224,14 @@ const zen=x=>String(x??"").replace(/[０-９]/g,c=>String.fromCharCode(c.charCod
 const clean=x=>zen(x).replace(/　海上　では　/g,"、海上では").replace(/　/g,"");
 const icon=c=>{ const k=String(c||"")[0]; return `<svg viewBox="0 0 40 40" aria-hidden="true">${k==="1"?ICON.sun:k==="2"?ICON.cloud:k==="4"?ICON.snow:k==="3"?ICON.rain:""}</svg>`; };
 const ymd=s=>String(s).slice(0,10);
+const jstDate=d=>{ const j=jst(d); return `${j.getUTCFullYear()}-${pad(j.getUTCMonth()+1)}-${pad(j.getUTCDate())}`; };
 function dayName(s){ const diff=Math.round((Date.parse(ymd(s))-Date.parse(todayStr()))/864e5); const d=new Date(ymd(s)+"T00:00:00Z");
   return {lab:diff===0?"今日":diff===1?"明日":diff===2?"明後日":"", md:`${d.getUTCDate()}日(${WK[d.getUTCDay()]})`, dow:d.getUTCDay()}; }
 function renderFc(){
   $("outlook").hidden=!FC; if(!FC) return;
   const today=todayStr(), temps=FC.temps||[], week=FC.week||[];
-  const mm=date=>{ const w=week.find(x=>ymd(x.date)===date&&x.max!==""); if(w) return [w.min,w.max]; if(date<=today) return null;
+  const obsToday=()=>{ const v=D.filter(d=>d.temp!=null&&jstDate(d.t)===today).map(d=>d.temp); return v.length?[String(Math.round(Math.min(...v))),String(Math.round(Math.max(...v)))]:null; };
+  const mm=date=>{ const w=week.find(x=>ymd(x.date)===date&&x.max!==""); if(w) return [w.min,w.max]; if(date<today) return null; if(date===today) return obsToday();
     const a=temps.filter(t=>ymd(t.time)===date), mn=a.find(t=>String(t.time).slice(11,13)==="00"), mx=a.find(t=>String(t.time).slice(11,13)==="09"); return mn&&mx&&mn.temp!==""?[mn.temp,mx.temp]:null; };
   $("days").innerHTML=FC.days.map(d=>{ const dn=dayName(d.date), t=mm(ymd(d.date));
     return `<div class="day"><div class="d">${esc(dn.lab)} ${esc(dn.md)}</div>${icon(d.code)}<div class="w">${esc(clean(d.weather))}</div>${t?`<div class="t"><span class="mx">${esc(t[1])}℃</span> / <span class="mn">${esc(t[0])}℃</span></div>`:""}<div class="s">${esc(clean(d.wind))}</div></div>`; }).join("");
