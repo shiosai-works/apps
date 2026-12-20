@@ -266,7 +266,7 @@ addEventListener("scroll",unhover,{passive:true});
 document.addEventListener("pointerdown",e=>{ if(!e.target.closest("svg")) unhover(); });
 $("refresh").onclick=load;
 // pull down at the top of the page to refresh
-{ const ptr=$("ptr"), ic=ptr.firstElementChild, TH=80; let x0=0,y0=null,dy=0,on=false;
+{ const ptr=$("ptr"), ic=ptr.firstElementChild, TH=50; let x0=0,y0=null,dy=0,on=false;
   const pose=d=>{ ptr.style.opacity=Math.min(1,d/TH); ptr.style.transform=`translateY(${Math.min(d*.5,48)-44}px)`; ic.style.transform=`rotate(${d*3}deg)`; };
   const rest=()=>{ ptr.classList.add("anim"); ptr.style.opacity=0; ptr.style.transform="translateY(-44px)"; ic.style.transform=""; setTimeout(()=>ptr.classList.remove("anim"),250); };
   addEventListener("touchstart",e=>{ y0=null; if(e.touches.length!==1||busy||$("app").hidden||scrollY>0) return; x0=e.touches[0].clientX; y0=e.touches[0].clientY; dy=0; on=false; ptr.classList.remove("anim"); },{passive:true});
