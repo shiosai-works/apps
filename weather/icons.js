@@ -1,12 +1,12 @@
 // Weather icons. Atoms are drawn in a 40x40 box; combined icons are built by scaling atoms.
 const ICON = {
   sun:`<circle cx="20" cy="20" r="7.5" fill="#d97757"/><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M20 3.5v4M20 32.5v4M3.5 20h4M32.5 20h4M8.3 8.3l2.8 2.8M28.9 28.9l2.8 2.8M8.3 31.7l2.8-2.8M28.9 11.1l2.8-2.8"/></g>`,
-  cloud:`<circle cx="26" cy="13" r="6" fill="#d97757"/><path d="M11 31h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 31z" fill="#e8e6dc" stroke="#141413" stroke-width="1.6" stroke-linejoin="round"/>`,
+  cloud:`<circle cx="26" cy="13" r="6" fill="#d97757"/><path d="M11 31h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 31z" fill="#bdbab0"/>`,
   rain:`<path d="M11 24h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 24z" fill="#d97757"/><g stroke="#6a9bcc" stroke-width="2.4" stroke-linecap="round"><path d="M13 29l-1.6 4M20 29l-1.6 4M27 29l-1.6 4"/></g>`,
   snow:`<path d="M11 24h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 24z" fill="#d97757"/><g fill="#6a9bcc"><circle cx="13" cy="31" r="1.8"/><circle cx="20" cy="33" r="1.8"/><circle cx="27" cy="31" r="1.8"/></g>`
 };
 // the cloud alone (no sun behind it), used when a cloud is one half of a combined icon
-const CLOUD_ONLY = `<path d="M11 31h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 31z" fill="#e8e6dc" stroke="#141413" stroke-width="1.6" stroke-linejoin="round"/>`;
+const CLOUD_ONLY = `<path d="M11 31h17.5a6.5 6.5 0 0 0 .4-13 9 9 0 0 0-17.2 2.6A5.2 5.2 0 0 0 11 31z" fill="#bdbab0"/>`;
 const ATOM = { S:ICON.sun, C:CLOUD_ONLY, C0:ICON.cloud, R:ICON.rain, N:ICON.snow };
 
 // ---- JMA weather code -> structure ----
@@ -49,7 +49,8 @@ function wxSpec(code){
 // ---- drawing ----
 // place an icon group so that the centre of its 40x40 box lands on (cx,cy), scaled by k
 const put=(g,cx,cy,k)=>`<g transform="translate(${+(cx-20*k).toFixed(2)} ${+(cy-20*k).toFixed(2)}) scale(${k})">${g}</g>`;
-const LINE="#b4b1a6"; // quiet grey shared by the "or" divider and the "then" arrow
+const LINE="#b4b1a6"; // quiet grey for the "or" divider
+const ARROW="#d97757"; // accent orange for the "then" arrow
 const HALO=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg)"/>`;
 function wxGroup(sp){
   if(typeof sp==="string") return ATOM[sp];
@@ -64,7 +65,7 @@ function wxIcon(code,cls=""){
   const sp=wxSpec(code); if(!sp) return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true"></svg>`;
   if(Array.isArray(sp)&&sp[0]==="then"){
     const slot=(x,cy,dir)=>Array.isArray(x)?put(wxGroup(x),20,cy+dir*1.5,.7):put(wxGroup(x),20,cy,.58);
-    return `<svg class="${cls} tall" viewBox="0 0 40 64" aria-hidden="true">${slot(sp[1],12,1)}<path d="M20 28.5v6M17.6 32.2L20 34.6l2.4-2.4" fill="none" stroke="${LINE}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>${slot(sp[2],52,-1)}</svg>`;
+    return `<svg class="${cls} tall" viewBox="0 0 40 64" aria-hidden="true">${slot(sp[1],12,1)}<path d="M20 28.5v6M17.6 32.2L20 34.6l2.4-2.4" fill="none" stroke="${ARROW}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>${slot(sp[2],52,-1)}</svg>`;
   }
   return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${wxGroup(sp)}</svg>`;
 }
