@@ -303,7 +303,7 @@ function renderFc(){
   const ov=zen(FC.overview).split(/\n+/).map(x=>x.trim().replace(/^　+/,"")).filter(Boolean);
   $("ov").innerHTML=ov.map(x=>`<p>${esc(x)}</p>`).join(""); $("ovwrap").hidden=en||!ov.length;
   const at=d=>{ const t=new Date(d); return isNaN(t)?"":`${md(t)} ${hm(t)}`; };
-  $("fcnote").textContent=en?`Forecast issued ${at(FC.reportDatetime)} JST. Temps: high / low.`:`${FC.office} ${at(FC.reportDatetime)} 発表の予報${FC.overviewAt?`（天気概況は ${at(FC.overviewAt)} 発表）`:""}。気温は 最高 / 最低。`;
+  $("fcnote").textContent=en?`Forecast issued ${at(FC.reportDatetime)} JST.`:`${FC.office} ${at(FC.reportDatetime)} 発表の予報${FC.overviewAt?`（天気概況は ${at(FC.overviewAt)} 発表）`:""}。`;
 }
 
 function renderAll(){

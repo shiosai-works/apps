@@ -29,8 +29,8 @@ body{overscroll-behavior-y:contain;margin:0;background:var(--bg);color:var(--ink
 main{padding:clamp(28px,5vw,64px) max(5vw,18px) 48px}
 .col{max-width:680px;margin:0 auto}
 .wide{max-width:960px;margin:0 auto}
-.head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px;margin:0 0 18px}
-.btns{display:flex;gap:6px;flex:none;margin-left:auto}
+.head{display:flex;flex-direction:column;align-items:stretch;gap:14px;margin:0 0 18px}
+.btns{display:flex;gap:6px;flex:none;align-self:flex-end}
 h1{font-family:"Noto Serif JP",serif;font-weight:600;font-size:clamp(24px,3.6vw,30px);line-height:1.3;margin:0;white-space:nowrap;display:flex;align-items:center;gap:10px}
 .wx{width:1.4em;height:1.4em;flex:none}
 .figs{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));border-top:1px solid var(--ink);margin:0 0 40px}
@@ -119,8 +119,8 @@ button:disabled{opacity:.45;cursor:default;background:transparent;color:var(--in
 .wd .p{color:var(--sub)}
 .ov{background:var(--panel);padding:14px 16px;border-radius:4px}
 .ov p{margin:6px 0 0;font-size:14px;line-height:1.7}
-@media(max-width:480px){h1{font-size:18px;gap:6px}.head{gap:8px}}
-@media(max-width:400px){h1{font-size:17px;gap:5px}.btns{gap:4px}.upd{padding:0 8px}}
+@media(max-width:480px){h1{font-size:21px;gap:7px}}
+@media(max-width:400px){h1{font-size:20px;gap:6px}}
 @media(max-width:560px){.days{grid-template-columns:minmax(0,1fr)}.day,.day+.day{display:grid;grid-template-columns:40px minmax(0,1fr);column-gap:12px;padding:10px 0;border-left:0;border-top:1px solid var(--rule)}.day:first-child{border-top:0;padding-top:0}.day .ic{grid-column:1;grid-row:1/span 4;min-height:0;align-self:center;margin:0}.day>:not(.ic){grid-column:2}.day .t{margin-top:0}}
 
 main{padding-top:max(clamp(28px,5vw,64px),env(safe-area-inset-top));padding-left:max(5vw,18px,env(safe-area-inset-left));padding-right:max(5vw,18px,env(safe-area-inset-right));padding-bottom:max(48px,env(safe-area-inset-bottom))}
@@ -154,7 +154,7 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-o
 <body>
 <main>
   <section id="pick" hidden>
-    <div class="head"><h1><svg class="wx" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7.5" fill="#d97757"/><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M20 3.5v4M20 32.5v4M3.5 20h4M32.5 20h4M8.3 8.3l2.8 2.8M28.9 28.9l2.8 2.8M8.3 31.7l2.8-2.8M28.9 11.1l2.8-2.8"/></g></svg><span data-i18n="app">天気概況</span></h1><div class="btns"><button type="button" class="upd langbtn" data-i18n="langBtn">EN</button><button id="closepick" type="button" class="upd" hidden data-i18n="close">閉じる</button></div></div>
+    <div class="head"><div class="btns"><button type="button" class="upd langbtn" data-i18n="langBtn">EN</button><button id="closepick" type="button" class="upd" hidden data-i18n="close">閉じる</button></div><h1><svg class="wx" viewBox="0 0 40 40" aria-hidden="true"><circle cx="20" cy="20" r="7.5" fill="#d97757"/><g stroke="#d97757" stroke-width="2.6" stroke-linecap="round"><path d="M20 3.5v4M20 32.5v4M3.5 20h4M32.5 20h4M8.3 8.3l2.8 2.8M28.9 28.9l2.8 2.8M8.3 31.7l2.8-2.8M28.9 11.1l2.8-2.8"/></g></svg><span data-i18n="app">天気概況</span></h1></div>
     <p class="lead" data-i18n="lead">見たい地点を選んでください。気象庁のアメダスの観測値と、その地域の天気予報を表示します。</p>
     <button id="geo" type="button" class="geo"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 18s6-5.3 6-10A6 6 0 0 0 4 8c0 4.7 6 10 6 10z" fill="none" stroke="currentColor" stroke-width="1.6"/><circle cx="10" cy="8" r="2.2" fill="currentColor"/></svg><span data-i18n="geo">現在地から近い地点を探す</span></button>
     <p id="geostatus" aria-live="polite"></p>
@@ -169,12 +169,12 @@ input:focus-visible,select:focus-visible{outline:2px solid var(--temp);outline-o
   <article id="app" hidden>
     <div class="col">
       <div class="head">
-        <h1><svg id="wx" class="wx" viewBox="0 0 40 40" aria-hidden="true"></svg><span id="title">天気概況</span></h1>
         <div class="btns">
           <button id="refresh" type="button" class="upd" data-i18n-title="refreshTitle" data-i18n-aria="refreshAria" title="最新のデータに更新" aria-label="最終更新（押すと最新のデータに更新）"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M16 10a6 6 0 1 1-1.8-4.3M16.2 3.2v3.4h-3.4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span id="when">—</span></button>
           <button id="change" type="button" class="upd" data-i18n="change">地点を変更</button>
           <button type="button" class="upd langbtn" data-i18n="langBtn">EN</button>
         </div>
+        <h1><svg id="wx" class="wx" viewBox="0 0 40 40" aria-hidden="true"></svg><span id="title">天気概況</span></h1>
       </div>
       <p id="status" aria-live="polite"></p>
     </div>
