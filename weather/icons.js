@@ -49,13 +49,14 @@ function wxSpec(code){
 // ---- drawing ----
 // place an icon group so that the centre of its 40x40 box lands on (cx,cy), scaled by k
 const put=(g,cx,cy,k)=>`<g transform="translate(${+(cx-20*k).toFixed(2)} ${+(cy-20*k).toFixed(2)}) scale(${k})">${g}</g>`;
+const LINE="#b4b1a6"; // quiet grey shared by the "or" divider and the "then" arrow
 const HALO=(cx,cy,r)=>`<circle cx="${cx}" cy="${cy}" r="${r}" fill="var(--bg)"/>`;
 function wxGroup(sp){
   if(typeof sp==="string") return ATOM[sp];
   const [kind,a,b]=sp, A=wxGroup(a);
   // a small corner icon stays readable only as a single symbol, so "X or Y" there shows X
   if(kind==="some") return put(A,16,16,.82)+HALO(30.5,30.5,8.6)+put(wxGroup(Array.isArray(b)?b[1]:b),30.5,30.5,.5);
-  if(kind==="or") return put(A,11.5,11.5,.6)+put(wxGroup(b),28.5,28.5,.6)+`<path d="M35 5L5 35" stroke="#b0aea5" stroke-width="1.3" stroke-linecap="round"/>`;
+  if(kind==="or") return put(A,11.5,11.5,.6)+put(wxGroup(b),28.5,28.5,.6)+`<path d="M26 14L14 26" stroke="${LINE}" stroke-width="1.1" stroke-linecap="round"/>`;
   return "";
 }
 // returns the <svg> markup for a weather code ("tall" icons stack two weathers vertically)
@@ -63,7 +64,7 @@ function wxIcon(code,cls=""){
   const sp=wxSpec(code); if(!sp) return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true"></svg>`;
   if(Array.isArray(sp)&&sp[0]==="then"){
     const slot=(x,cy,dir)=>Array.isArray(x)?put(wxGroup(x),20,cy+dir*1.5,.7):put(wxGroup(x),20,cy,.58);
-    return `<svg class="${cls} tall" viewBox="0 0 40 64" aria-hidden="true">${slot(sp[1],12,1)}<path d="M20 27v8.5M15.8 31.6L20 35.8l4.2-4.2" fill="none" stroke="#141413" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>${slot(sp[2],52,-1)}</svg>`;
+    return `<svg class="${cls} tall" viewBox="0 0 40 64" aria-hidden="true">${slot(sp[1],12,1)}<path d="M20 28.5v6M17.6 32.2L20 34.6l2.4-2.4" fill="none" stroke="${LINE}" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/>${slot(sp[2],52,-1)}</svg>`;
   }
   return `<svg class="${cls}" viewBox="0 0 40 40" aria-hidden="true">${wxGroup(sp)}</svg>`;
 }
