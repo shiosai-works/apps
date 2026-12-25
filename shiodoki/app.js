@@ -73,6 +73,22 @@ function tideName(t) {
   return e < 31 || e >= 163 ? '大潮' : e < 67 || e >= 127 ? '中潮' : e < 103 ? '小潮' : e < 115 ? '長潮' : '若潮';
 }
 
+// 日の出・日の入り（その日の0時からの分、日本時間）
+function sunTimes(t, lat, lon) {
+  const r = Math.PI / 180, calc = (sign) => {
+    let m = 720 + sign * 330;
+    for (let k = 0; k < 3; k++) {
+      const d = (t + (m - 540) * 6e4 - Date.UTC(2000, 0, 1, 12)) / 864e5, M = (357.529 + 0.98560028 * d) * r, q = 280.459 + 0.98564736 * d;
+      const L = (q + 1.915 * Math.sin(M) + 0.02 * Math.sin(2 * M)) * r, e = 23.439 * r, dec = Math.asin(Math.sin(e) * Math.sin(L));
+      const eot = ((((q - Math.atan2(Math.cos(e) * Math.sin(L), Math.cos(L)) / r + 180) % 360) + 360) % 360) - 180;
+      const w = Math.acos((Math.sin(-0.833 * r) - Math.sin(lat * r) * Math.sin(dec)) / (Math.cos(lat * r) * Math.cos(dec))) / r;
+      m = 720 - 4 * (lon - 135) - 4 * eot + sign * 4 * w;
+    }
+    return Math.round(m);
+  };
+  return { rise: calc(-1), set: calc(1) };
+}
+
 const wmo = (c) => (c <= 2 ? '晴れ' : c <= 48 ? 'くもり' : [71, 73, 75, 77, 85, 86].includes(c) ? '雪' : [56, 57, 66, 67].includes(c) ? '雨か雪' : '雨');
 function jmaSlots(d) {
   const out = {}, A = d.areaTimeSeries, P = d.pointTimeSeries, temp = {}, mx = {}, mn = {};
@@ -119,7 +135,7 @@ async function forecast(p, full = true) {
     const t = base + i * 864e5, d = new Date(t);
     const s = HOURS.map((h) => { const k = key(i, h); return jma[k] || (i < 2 && msm[k]) || ec[k] || null; });
     const T = s.filter(Boolean).flatMap((x) => [x.t, x.mx, x.mn]).filter((x) => x != null);
-    return { i, mo: d.getUTCMonth() + 1, n: d.getUTCDate(), w: '日月火水木金土'[d.getUTCDay()], name: tideName(t), s, est: i > 1, mx: T.length ? Math.max(...T) : null, mn: T.length ? Math.min(...T) : null };
+    return { i, mo: d.getUTCMonth() + 1, n: d.getUTCDate(), w: '日月火水木金土'[d.getUTCDay()], name: tideName(t), sun: sunTimes(t, p.lat, p.lon), s, est: i > 1, mx: T.length ? Math.max(...T) : null, mn: T.length ? Math.min(...T) : null };
   });
   const all = H.slice(24, 24 * 8).filter(Number.isFinite), hi = Math.max(...all), lo = Math.min(...all), pad = Math.max(0, (60 - (hi - lo)) / 2);
   return { p, H, turns, days, hi: hi + pad, lo: lo - pad, miss, base };
@@ -156,18 +172,21 @@ function detail(F, i, m, isNow) {
   const side = [D.est ? '予報は目安' : '', far(F.p)].filter(Boolean).map(esc).join('<br>');
   const labels = own.filter((t) => Math.abs(t.d - m) > 60).map((t) => {
     const x = CX(t.d), a = x < 36 ? 'start' : x > 330 ? 'end' : 'middle';
-    return `<text x="${a === 'start' ? 12 : a === 'end' ? 354 : x}" y="${t.high ? CY(t.v) - 10 : CY(t.v) + 20}" text-anchor="${a}" fill="${SUB}">${hm(t.d)}</text>`;
+    return `<text x="${a === 'start' ? 12 : a === 'end' ? 354 : x}" y="${t.high ? CY(t.v) - 10 : CY(t.v) + 20}" text-anchor="${a}" fill="#45515d">${hm(t.d)}</text>`;
   }).join('');
   const slots = D.s.map((s, n) => {
     const x = 29 + n * 44, tx = (y, t, c, z) => `<text x="${x}" y="${y}" text-anchor="middle" fill="${c}" font-size="${z}">${t}</text>`;
-    return tx(258, n * 3, SUB, 12) + (s ? arrow(s, x - 9, 276, 18) + tx(313, s.top ?? '–', s.top >= 10 ? WARN : INK, 15) + sky(s.sky, n < 2 || n > 5, x - 12, 334, 24) + tx(387, s.t == null ? '–' : s.t + '°', INK, 15) : tx(313, '–', SUB, 15) + tx(387, '–', SUB, 15));
+    return tx(258, n * 3, SUB, 12) + (s ? arrow(s, x - 9, 276, 18) + tx(313, s.top ?? '–', s.top >= 10 ? WARN : INK, 15) + sky(s.sky, n * 180 + 90 < D.sun.rise || n * 180 + 90 > D.sun.set, x - 12, 334, 24) + tx(387, s.t == null ? '–' : s.t + '°', INK, 15) : tx(313, '–', SUB, 15) + tx(387, '–', SUB, 15));
   }).join('');
-  const aria = `${D.mo}月${D.n}日の潮位。` + own.map((t) => (t.high ? '満潮' : '干潮') + hm(t.d) + ' ' + cm(F.p, t.v) + 'センチ').join('、');
+  const aria = `${D.mo}月${D.n}日の潮位。` + own.map((t) => (t.high ? '満潮' : '干潮') + hm(t.d) + ' ' + cm(F.p, t.v) + 'センチ').join('、') + `。日の出${hm(D.sun.rise)}、日の入り${hm(D.sun.set)}`;
   const step = (n) => {
     const d = F.days[i + n]; if (!d) return '<span></span>';
     const t = ['今日', '明日'][d.i] || `${d.n}日 ${d.w}`;
     return `<button type="button" class="step" data-go="${d.i}" data-dir="${n}" aria-label="${n > 0 ? '次の日' : '前の日'}、${t}">${n < 0 ? chev('M15 6l-6 6 6 6') : ''}${t}${n > 0 ? chev('M9 6l6 6-6 6') : ''}</button>`;
   };
+  // 夜は少し暗く、日の出前と日の入り後の1時間で明るさを移す
+  const { rise, set } = D.sun, stop = (x, o) => `<stop offset="${(x / 1440).toFixed(4)}" stop-color="#1d3f63" stop-opacity="${o}"/>`;
+  const night = `<defs><linearGradient id="sun">${stop(rise - 60, 0.14)}${stop(rise - 25, 0.08)}${stop(rise, 0)}${stop(set, 0)}${stop(set + 25, 0.08)}${stop(set + 60, 0.14)}</linearGradient><clipPath id="plot"><rect x="7" y="36" width="352" height="190" rx="10"/></clipPath></defs><rect x="7" y="36" width="352" height="190" fill="url(#sun)"/>`;
   const cx = CX(m), cy = CY(v);
   return `<div class="lead"><div class="sub">${next ? (at ? (at.high ? '満潮、次の干潮まで' : '干潮、次の満潮まで') : next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
@@ -177,7 +196,7 @@ function detail(F, i, m, isNow) {
 <div><span class="s sub">天気</span><b>${(w && w.sky) || '–'}</b></div><div><span class="s sub">気温</span><b>${w && w.t != null ? w.t + '°' : '–'}</b></div>
 <div><span class="s sub">潮位</span><b>${Number.isFinite(v) ? cm(F.p, Math.round(v)) : '–'}<i> cm</i></b></div></div>
 <div class="card"><div class="strip">${step(-1)}${isNow && (i > 0 || ui.m !== null) ? `<button type="button" class="back" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg>現在時刻</button>` : ''}${step(1)}</div><div class="chart"><svg viewBox="0 0 366 414" role="img" aria-label="${aria}" font-size="12">
-${line ? `<path d="${line}L359 226L7 226Z" fill="${SEA}"/><path d="${line}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round"/>` : ''}
+<g clip-path="url(#plot)">${line ? `<path d="${line}L359 226L7 226Z" fill="${SEA}"/>` : ''}${night}</g>${line ? `<path d="${line}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round"/>` : ''}
 <rect x="${8 + k * 44}" y="238" width="42" height="164" rx="10" fill="${BG}"/>
 <line x1="${cx}" x2="${cx}" y1="34" y2="226" stroke="${INK}"/>${Number.isFinite(cy) ? `<circle cx="${cx}" cy="${cy}" r="6" fill="${INK}" stroke="#fff" stroke-width="2"/>` : ''}
 <text x="${Math.max(24, Math.min(342, cx))}" y="26" text-anchor="middle" fill="${INK}" font-weight="500">${hm(m)}</text>${labels}${slots}</svg>
