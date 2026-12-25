@@ -38,9 +38,13 @@ svg{display:block}
 .ib:disabled{color:#b9c2ca;cursor:default}
 .lead{position:relative;padding:20px 8px 0}
 .lead .side{position:absolute;right:8px;top:20px;text-align:right;line-height:20px}
-.lead .back{position:absolute;right:4px;top:46px;height:36px;padding:0 14px 0 11px;display:flex;align-items:center;gap:6px;border-radius:18px;background:#fff;color:var(--acc);font-size:13px;box-shadow:0 1px 2px rgba(23,33,43,.1),0 4px 12px rgba(23,33,43,.08)}
-.lead .back::after{content:'';position:absolute;inset:-4px}
-.lead .back:active{background:#e3eef7}
+.strip{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;height:48px;padding:4px 8px 0}
+.strip button{position:relative;display:flex;align-items:center;gap:4px;height:32px;border-radius:16px;background:var(--bg);color:var(--acc);font-size:13px;white-space:nowrap}
+.strip button::after{content:'';position:absolute;inset:-6px -4px}
+.strip button:active{background:#e3eef7}
+.strip .step svg{width:16px;height:16px}
+.strip .step[data-dir="1"]{grid-column:3;justify-self:end;padding:0 7px 0 13px}.strip .step[data-dir="-1"]{grid-column:1;justify-self:start;padding:0 13px 0 7px}
+.strip .back{grid-column:2;padding:0 13px 0 10px;background:none}
 .big{display:flex;align-items:baseline;margin-top:4px;font-size:34px;line-height:41px;letter-spacing:-.02em}
 .big i{font-style:normal;font-size:17px;letter-spacing:0;margin:0 6px 0 3px}
 .nums{display:grid;grid-template-columns:1.45fr 1fr .7fr .9fr;gap:4px;padding:19px 8px 20px}

@@ -163,20 +163,25 @@ function detail(F, i, m, isNow) {
     return tx(258, n * 3, SUB, 12) + (s ? arrow(s, x - 9, 276, 18) + tx(313, s.top ?? '–', s.top >= 10 ? WARN : INK, 15) + sky(s.sky, n < 2 || n > 5, x - 12, 334, 24) + tx(387, s.t == null ? '–' : s.t + '°', INK, 15) : tx(313, '–', SUB, 15) + tx(387, '–', SUB, 15));
   }).join('');
   const aria = `${D.mo}月${D.n}日の潮位。` + own.map((t) => (t.high ? '満潮' : '干潮') + hm(t.d) + ' ' + cm(F.p, t.v) + 'センチ').join('、');
+  const step = (n) => {
+    const d = F.days[i + n]; if (!d) return '<span></span>';
+    const t = ['今日', '明日'][d.i] || `${d.n}日 ${d.w}`;
+    return `<button type="button" class="step" data-go="${d.i}" data-dir="${n}" aria-label="${n > 0 ? '次の日' : '前の日'}、${t}">${n < 0 ? chev('M15 6l-6 6 6 6') : ''}${t}${n > 0 ? chev('M9 6l6 6-6 6') : ''}</button>`;
+  };
   const cx = CX(m), cy = CY(v);
   return `<div class="lead"><div class="sub">${next ? (at ? (at.high ? '満潮、次の干潮まで' : '干潮、次の満潮まで') : next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
 <div class="sub">${next ? hm(next.m) + '　' + cm(F.p, next.v) + ' cm' : '&nbsp;'}</div>
-<div class="side sub s">${side}</div>${isNow && ui.m !== null ? '<button type="button" class="back" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg>現在時刻</button>' : ''}</div>
+<div class="side sub s">${side}</div></div>
 <div class="nums"><div><span class="s sub">${w && w.dir ? w.dir + 'の風' : '風'}</span><b class="${w && w.top >= 10 ? 'warn' : ''}">${w ? w.range : '–'}<i> m/s</i></b></div>
 <div><span class="s sub">天気</span><b>${(w && w.sky) || '–'}</b></div><div><span class="s sub">気温</span><b>${w && w.t != null ? w.t + '°' : '–'}</b></div>
 <div><span class="s sub">潮位</span><b>${Number.isFinite(v) ? cm(F.p, Math.round(v)) : '–'}<i> cm</i></b></div></div>
-<div class="card chart" id="chart"><svg viewBox="0 0 366 414" role="img" aria-label="${aria}" font-size="12">
+<div class="card"><div class="strip">${step(-1)}${isNow && (i > 0 || ui.m !== null) ? `<button type="button" class="back" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg>現在時刻</button>` : ''}${step(1)}</div><div class="chart"><svg viewBox="0 0 366 414" role="img" aria-label="${aria}" font-size="12">
 ${line ? `<path d="${line}L359 226L7 226Z" fill="${SEA}"/><path d="${line}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round"/>` : ''}
 <rect x="${8 + k * 44}" y="238" width="42" height="164" rx="10" fill="${BG}"/>
 <line x1="${cx}" x2="${cx}" y1="34" y2="226" stroke="${INK}"/>${Number.isFinite(cy) ? `<circle cx="${cx}" cy="${cy}" r="6" fill="${INK}" stroke="#fff" stroke-width="2"/>` : ''}
 <text x="${Math.max(24, Math.min(342, cx))}" y="26" text-anchor="middle" fill="${INK}" font-weight="500">${hm(m)}</text>${labels}${slots}</svg>
-<input id="scrub" type="range" min="0" max="1439" step="1" value="${m}" aria-label="時刻" aria-valuetext="${hm(m)}"></div>${alertRow(F)}${credit(D.s.some((s) => s && s.om))}`;
+<input id="scrub" type="range" min="0" max="1439" step="1" value="${m}" aria-label="時刻" aria-valuetext="${hm(m)}"></div></div>${alertRow(F)}${credit(D.s.some((s) => s && s.om))}`;
 }
 function weekList(F) {
   const y = (v) => 4 + ((F.hi - v) / (F.hi - F.lo)) * 24, x = (m) => (m / 1440) * 74;
@@ -198,7 +203,7 @@ function weekList(F) {
 }
 
 /* ---------- 画面の切り替え ---------- */
-const ui = { tab: 'now', day: null, m: null, dayM: 720, F: null, err: false, pin: null, note: '', q: '' };
+const ui = { tab: 'now', nowDay: 0, day: null, m: null, dayM: 720, F: null, err: false, pin: null, note: '', q: '' };
 let place = store.get('place', null), saved = store.get('saved', []);
 const same = (a, b) => a && b && Math.abs(a.lat - b.lat) < 0.002 && Math.abs(a.lon - b.lon) < 0.002;
 
@@ -216,11 +221,11 @@ function render() {
   if (ui.tab === 'place') return;
   const el = $(ui.tab), F = ui.F, focus = document.activeElement?.id === 'scrub';
   if (!F) { el.innerHTML = `<div class="head"><h1>${esc(place.name)}</h1></div>` + (ui.err ? '<div class="msg"><span>データを取得できませんでした</span><button type="button" data-act="retry">再読み込み</button></div>' : '<div class="msg" role="status">読み込んでいます</div>'); return; }
-  if (ui.tab === 'now') { const D = F.days[0]; el.innerHTML = `<div class="head"><h1>${esc(F.p.name)}</h1><span class="sub">${D.mo}月${D.n}日 ${D.w}　${D.name}</span></div>` + detail(F, 0, ui.m ?? nowMin(), true); }
+  if (ui.tab === 'now') { const D = F.days[ui.nowDay]; el.innerHTML = `<div class="head"><h1>${esc(F.p.name)}</h1><span class="sub">${D.mo}月${D.n}日 ${D.w}　${D.name}</span></div>` + detail(F, ui.nowDay, ui.m ?? nowMin(), true); }
   else if (ui.day === null) el.innerHTML = weekList(F);
   else {
     const i = ui.day, D = F.days[i];
-    el.innerHTML = `<div class="head day"><button type="button" class="ib" data-act="close" aria-label="週間に戻る">${chev('M15 5l-7 7 7 7')}</button><h1>${D.mo}月${D.n}日 ${D.w}<span class="sub">${D.name}</span></h1><div style="display:flex"><button type="button" class="ib" data-go="${i - 1}" aria-label="前の日"${i ? '' : ' disabled'}>${chev('M6 15l6-6 6 6')}</button><button type="button" class="ib" data-go="${i + 1}" aria-label="次の日"${i < 6 ? '' : ' disabled'}>${chev('M6 9l6 6 6-6')}</button></div></div>` + detail(F, i, ui.dayM, false);
+    el.innerHTML = `<div class="head day"><button type="button" class="ib" data-act="close" aria-label="週間に戻る">${chev('M15 5l-7 7 7 7')}</button><h1>${D.mo}月${D.n}日 ${D.w}<span class="sub">${D.name}</span></h1><span class="ib"></span></div>` + detail(F, i, ui.dayM, false);
   }
   if (focus) $('scrub')?.focus();
 }
@@ -228,26 +233,31 @@ let seq = 0;
 async function refresh() {
   if (!place) return;
   const n = ++seq, p = place;
-  if (ui.F && (ui.F.p !== p || ui.F.base !== today())) { ui.F = null; ui.m = null; render(); }
+  if (ui.F && (ui.F.p !== p || ui.F.base !== today())) { ui.F = null; ui.m = null; ui.nowDay = 0; render(); }
   ui.err = false;
   try { const F = await forecast(p); if (n !== seq) return; ui.F = F; } catch (e) { if (n !== seq) return; ui.err = true; }
   render();
 }
-function choose(p) { place = p; store.set('place', p); ui.F = null; ui.m = null; ui.day = null; ui.q = ''; $('q').value = ''; if (location.hash === '#now') route(); else location.hash = '#now'; }
+function choose(p) { place = p; store.set('place', p); ui.F = null; ui.m = null; ui.nowDay = 0; ui.day = null; ui.q = ''; $('q').value = ''; if (location.hash === '#now') route(); else location.hash = '#now'; }
 
 document.addEventListener('click', (e) => {
   const b = e.target.closest('button'); if (!b) return;
   const { act, day, go } = b.dataset;
   if (act === 'retry') { ui.err = false; mem.clear(); if (!ui.F) render(); refresh(); }
-  else if (act === 'reset') { ui.m = null; render(); }
+  else if (act === 'reset') { ui.m = null; ui.nowDay = 0; render(); }
   else if (act === 'close') location.hash = '#week';
   else if (day !== undefined) { ui.dayM = +day === 0 ? nowMin() : 720; location.hash = '#week/' + day; }
-  else if (go !== undefined) { history.replaceState(null, '', '#week/' + go); ui.day = +go; render(); }
+  else if (go !== undefined) {
+    if (ui.tab === 'now') { ui.nowDay = +go; if (ui.m === null && +go > 0) ui.m = Math.min(1380, Math.round(nowMin() / 60) * 60); }
+    else { history.replaceState(null, '', '#week/' + go); ui.day = +go; }
+    render();
+    const V = $(ui.tab); (V.querySelector(`[data-dir="${b.dataset.dir}"]`) || V.querySelector('.step'))?.focus({ preventScroll: true });
+  }
 });
 const setM = (m) => { if (ui.tab === 'now') ui.m = m; else ui.dayM = m; render(); };
 // 選べる時刻は、1時間ごとと、その日の満潮・干潮
 function stops() {
-  const i = ui.tab === 'now' ? 0 : ui.day, t = ui.F.turns.filter((x) => x.m >= i * 1440 && x.m < (i + 1) * 1440).map((x) => x.m - i * 1440);
+  const i = ui.tab === 'now' ? ui.nowDay : ui.day, t = ui.F.turns.filter((x) => x.m >= i * 1440 && x.m < (i + 1) * 1440).map((x) => x.m - i * 1440);
   return { turns: t, all: [...new Set([...Array.from({ length: 24 }, (_, h) => h * 60), ...t])].sort((a, b) => a - b) };
 }
 const nearest = (list, m) => list.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
@@ -434,8 +444,10 @@ $('here').addEventListener('click', () => {
 
 /* ---------- 起動 ---------- */
 addEventListener('hashchange', route);
+// 「いま」を開いたままタブを押したら、今日の現在時刻に戻す
+document.querySelector('nav a[href="#now"]').addEventListener('click', () => { ui.m = null; ui.nowDay = 0; if (ui.tab === 'now' && place) render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.tab !== 'place') { render(); refresh(); } });
-setInterval(() => { if (document.hidden || dragging || ui.tab === 'place') return; if (ui.F && ui.F.base !== today()) refresh(); else if (ui.tab === 'now' && ui.m === null) render(); }, 60000);
+setInterval(() => { if (document.hidden || dragging || ui.tab === 'place') return; if (ui.F && ui.F.base !== today()) refresh(); else if (ui.tab === 'now' && ui.m === null && ui.nowDay === 0) render(); }, 60000);
 document.fonts?.ready.then(draw);
 route();
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
