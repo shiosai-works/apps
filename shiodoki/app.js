@@ -151,7 +151,7 @@ const alertRow = (F) => (F.miss.length ? `<div class="msg"><span>${F.miss.includ
 const CX = (m) => 7 + (m / 1440) * 352;
 function detail(F, i, m, isNow) {
   const D = F.days[i], abs = i * 1440 + m, CY = (v) => 66 + ((F.hi - v) / (F.hi - F.lo)) * 120;
-  const next = F.turns.find((t) => t.m > abs), k = Math.min(7, Math.floor(m / 180)), w = D.s[k], left = next ? next.m - abs : 0, v = level(F.H, abs);
+  const next = F.turns.find((t) => t.m > abs), at = F.turns.find((t) => t.m === abs), k = Math.min(7, Math.floor(m / 180)), w = D.s[k], left = next ? next.m - abs : 0, v = level(F.H, abs);
   const line = curve(F, i, CX, CY, 10), own = F.turns.filter((t) => t.m >= i * 1440 && t.m < (i + 1) * 1440).map((t) => ({ ...t, d: t.m - i * 1440 }));
   const side = [D.est ? '予報は目安' : '', far(F.p)].filter(Boolean).map(esc).join('<br>');
   const labels = own.filter((t) => Math.abs(t.d - m) > 60).map((t) => {
@@ -164,7 +164,7 @@ function detail(F, i, m, isNow) {
   }).join('');
   const aria = `${D.mo}月${D.n}日の潮位。` + own.map((t) => (t.high ? '満潮' : '干潮') + hm(t.d) + ' ' + cm(F.p, t.v) + 'センチ').join('、');
   const cx = CX(m), cy = CY(v);
-  return `<div class="lead"><div class="sub">${next ? (next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
+  return `<div class="lead"><div class="sub">${next ? (at ? (at.high ? '満潮、次の干潮まで' : '干潮、次の満潮まで') : next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
 <div class="sub">${next ? hm(next.m) + '　' + cm(F.p, next.v) + ' cm' : '&nbsp;'}</div>
 <div class="side sub s">${side}</div>${isNow && ui.m !== null ? '<button type="button" class="back" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg>現在時刻</button>' : ''}</div>
@@ -176,7 +176,7 @@ ${line ? `<path d="${line}L359 226L7 226Z" fill="${SEA}"/><path d="${line}" fill
 <rect x="${8 + k * 44}" y="238" width="42" height="164" rx="10" fill="${BG}"/>
 <line x1="${cx}" x2="${cx}" y1="34" y2="226" stroke="${INK}"/>${Number.isFinite(cy) ? `<circle cx="${cx}" cy="${cy}" r="6" fill="${INK}" stroke="#fff" stroke-width="2"/>` : ''}
 <text x="${Math.max(24, Math.min(342, cx))}" y="26" text-anchor="middle" fill="${INK}" font-weight="500">${hm(m)}</text>${labels}${slots}</svg>
-<input id="scrub" type="range" min="0" max="1439" step="10" value="${m}" aria-label="時刻" aria-valuetext="${hm(m)}"></div>${alertRow(F)}${credit(D.s.some((s) => s && s.om))}`;
+<input id="scrub" type="range" min="0" max="1439" step="1" value="${m}" aria-label="時刻" aria-valuetext="${hm(m)}"></div>${alertRow(F)}${credit(D.s.some((s) => s && s.om))}`;
 }
 function weekList(F) {
   const y = (v) => 4 + ((F.hi - v) / (F.hi - F.lo)) * 24, x = (m) => (m / 1440) * 74;
@@ -211,6 +211,7 @@ function route() {
 }
 function render() {
   for (const t of ['now', 'week', 'place']) $(t).hidden = ui.tab !== t;
+  for (const t of ['now', 'week']) if (ui.tab !== t) $(t).textContent = '';
   document.querySelectorAll('nav a').forEach((a) => { if (a.hash === '#' + ui.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (ui.tab === 'place') return;
   const el = $(ui.tab), F = ui.F, focus = document.activeElement?.id === 'scrub';
@@ -244,13 +245,37 @@ document.addEventListener('click', (e) => {
   else if (go !== undefined) { history.replaceState(null, '', '#week/' + go); ui.day = +go; render(); }
 });
 const setM = (m) => { if (ui.tab === 'now') ui.m = m; else ui.dayM = m; render(); };
-let dragging = false;
-const scrubAt = (e) => { const r = $('chart').getBoundingClientRect(); setM(Math.max(0, Math.min(1430, Math.round((((e.clientX - r.left) / r.width) * 366 - 7) / 352 * 144) * 10))); };
-document.addEventListener('pointerdown', (e) => { if (e.target.closest('#chart') && e.isPrimary && e.button === 0) { dragging = true; if (e.pointerType === 'mouse') { e.preventDefault(); scrubAt(e); } } });
-document.addEventListener('pointermove', (e) => { if (dragging && e.isPrimary && $('chart')) scrubAt(e); });
-document.addEventListener('pointerup', (e) => { if (dragging && $('chart')) scrubAt(e); dragging = false; });
-document.addEventListener('pointercancel', () => { dragging = false; });
-document.addEventListener('input', (e) => { if (e.target.id === 'scrub') setM(+e.target.value); });
+// 選べる時刻は、1時間ごとと、その日の満潮・干潮
+function stops() {
+  const i = ui.tab === 'now' ? 0 : ui.day, t = ui.F.turns.filter((x) => x.m >= i * 1440 && x.m < (i + 1) * 1440).map((x) => x.m - i * 1440);
+  return { turns: t, all: [...new Set([...Array.from({ length: 24 }, (_, h) => h * 60), ...t])].sort((a, b) => a - b) };
+}
+const nearest = (list, m) => list.reduce((a, b) => (Math.abs(b - m) < Math.abs(a - m) ? b : a));
+let dragging = null;
+function scrubAt(e) {
+  const c = $(ui.tab).querySelector('.chart'), r = c && c.getBoundingClientRect();
+  if (!r || !r.width || !ui.F) return;
+  const m = Math.max(0, Math.min(1439, (((e.clientX - r.left) / r.width) * 366 - 7) / 352 * 1440)), S = stops();
+  if (dragging.low) { setM(Math.floor(m / 180) * 180); return; } // 下の表は押した列の時刻
+  const t = S.turns.length ? nearest(S.turns, m) : null;
+  setM(t !== null && Math.abs(t - m) <= 36 ? t : nearest(S.all, m));
+}
+document.addEventListener('pointerdown', (e) => {
+  const c = e.target.closest('.chart');
+  if (!c || !e.isPrimary || e.button !== 0) return;
+  const r = c.getBoundingClientRect(), view = c.closest('main');
+  dragging = { low: (e.clientY - r.top) / r.height > 232 / 414 };
+  view.setPointerCapture(e.pointerId); // グラフは描き直すので、残り続ける親で受ける
+  if (e.pointerType === 'mouse') { e.preventDefault(); scrubAt(e); }
+});
+document.addEventListener('pointermove', (e) => { if (dragging && e.isPrimary) scrubAt(e); });
+document.addEventListener('pointerup', (e) => { if (dragging && e.isPrimary) scrubAt(e); dragging = null; });
+document.addEventListener('pointercancel', () => { dragging = null; });
+document.addEventListener('input', (e) => {
+  if (e.target.id !== 'scrub') return;
+  const v = +e.target.value, m = ui.tab === 'now' ? ui.m ?? nowMin() : ui.dayM, all = stops().all;
+  setM(v === m + 1 ? all.find((x) => x > m) ?? m : v === m - 1 ? all.filter((x) => x < m).pop() ?? m : nearest(all, v));
+});
 
 /* ---------- 場所 ---------- */
 let geo = null, cat = null, cam = null, raf = 0;
