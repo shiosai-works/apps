@@ -167,7 +167,7 @@ function detail(F, i, m, isNow) {
   return `<div class="lead"><div class="sub">${next ? (next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
 <div class="sub">${next ? hm(next.m) + '　' + cm(F.p, next.v) + ' cm' : '&nbsp;'}</div>
-<div class="side sub s">${side}</div>${isNow && ui.m !== null ? '<button type="button" class="back" data-act="reset">いまに戻る</button>' : ''}</div>
+<div class="side sub s">${side}</div>${isNow && ui.m !== null ? '<button type="button" class="back" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg>現在時刻</button>' : ''}</div>
 <div class="nums"><div><span class="s sub">${w && w.dir ? w.dir + 'の風' : '風'}</span><b class="${w && w.top >= 10 ? 'warn' : ''}">${w ? w.range : '–'}<i> m/s</i></b></div>
 <div><span class="s sub">天気</span><b>${(w && w.sky) || '–'}</b></div><div><span class="s sub">気温</span><b>${w && w.t != null ? w.t + '°' : '–'}</b></div>
 <div><span class="s sub">潮位</span><b>${Number.isFinite(v) ? cm(F.p, Math.round(v)) : '–'}<i> cm</i></b></div></div>
