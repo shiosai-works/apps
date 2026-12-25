@@ -13,3 +13,16 @@
 公開URL：https://shiosai-works.github.io/apps/weather/
 
 出典：気象庁（アメダス・天気予報）のデータを加工して表示しています。
+
+## shiodoki — しおどき
+
+釣り場の潮位・風・天気・気温を、いまから1週間先まで確認できます。
+
+- 場所は、現在地・港や地名の検索・地図から選べます（保存はこの端末の中だけ）
+- 潮位は、選んだ場所からいちばん近い地点の予測値です。基準面が公表されていない地点の高さは推定値で、「約」を付けています
+- 今日と明日の予報は気象庁、3日目以降は目安としてECMWFの予報（Open-Meteo経由）を表示します
+- 航海の用には使えません
+
+公開URL：https://shiosai-works.github.io/apps/shiodoki/
+
+出典：気象庁（潮位・天気予報・予報区の地図）のデータを加工して表示しています。[Weather data by Open-Meteo.com](https://open-meteo.com/)（CC BY 4.0）。地名の位置は[Geolonia 住所データ](https://github.com/geolonia/japanese-addresses)（CC BY 4.0）を加工しています。

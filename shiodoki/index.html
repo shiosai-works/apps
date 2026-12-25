@@ -1,0 +1,101 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>しおどき</title>
+<meta name="description" content="釣り場の潮位・風・天気・気温を、いまから1週間先まで確認できるアプリ。">
+<meta name="theme-color" content="#f2f4f6">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="しおどき">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500&family=Noto+Sans+JP:wght@400;500&display=swap">
+<style>
+:root{--ink:#17212b;--sub:#5c6874;--acc:#1c66a3;--warn:#ad4b08;--bg:#f2f4f6;--rule:#e6eaee;color-scheme:light}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%;background:var(--bg)}
+body{margin:0;color:var(--ink);font:400 15px/20px Inter,"Noto Sans JP",-apple-system,"Hiragino Sans",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;border:0;background:none;padding:0;cursor:pointer;-webkit-tap-highlight-color:transparent}
+a{color:var(--acc)}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+h1{margin:0;font-size:20px;line-height:25px;font-weight:500}
+svg{display:block}
+[hidden]{display:none!important}
+#app{position:relative;max-width:430px;min-height:100dvh;margin:0 auto}
+.view{padding:max(20px,env(safe-area-inset-top)) 12px calc(96px + env(safe-area-inset-bottom))}
+.sub{color:var(--sub)}.s{font-size:12px;line-height:16px}
+.head{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px;padding:0 8px}
+.head h1{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.head>span{flex:none}
+.day{padding:0}.day h1{font-size:17px;line-height:22px;white-space:nowrap}.day h1 span{font-weight:400;margin-left:8px}
+.ib{width:44px;height:44px;display:flex;align-items:center;justify-content:center;color:var(--acc);flex:none}
+.ib:disabled{color:#b9c2ca;cursor:default}
+.lead{position:relative;padding:20px 8px 0}
+.lead .side{position:absolute;right:8px;top:20px;text-align:right;line-height:20px}
+.lead .back{position:absolute;right:0;top:44px;height:44px;padding:0 8px;color:var(--acc)}
+.big{display:flex;align-items:baseline;margin-top:4px;font-size:34px;line-height:41px;letter-spacing:-.02em}
+.big i{font-style:normal;font-size:17px;letter-spacing:0;margin:0 6px 0 3px}
+.nums{display:grid;grid-template-columns:1.45fr 1fr .7fr .9fr;gap:4px;padding:19px 8px 20px}
+.nums b{display:block;margin-top:3px;font-weight:400;font-size:17px;line-height:22px;white-space:nowrap}
+.nums i{font-style:normal;font-size:12px}
+.warn{color:var(--warn)}
+.card{background:#fff;border-radius:16px;overflow:hidden}
+.chart{position:relative;touch-action:pan-y;cursor:ew-resize;-webkit-user-select:none;user-select:none}
+.chart svg{width:100%;height:auto}
+.chart input{position:absolute;inset:0;width:100%;height:100%;margin:0;opacity:0;pointer-events:none}
+.chart:focus-within:has(input:focus-visible){outline:2px solid var(--acc)}
+.card+.msg{margin-top:8px}
+.credit{padding:10px 8px 0;font-size:11px;line-height:14px;color:var(--sub)}.credit a{color:inherit}
+.msg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:0 8px;min-height:44px;color:var(--sub)}
+.msg button{height:44px;padding:0 4px;color:var(--acc);flex:none}
+.cols,.row{display:grid;grid-template-columns:62px 48px 1fr 60px 24px 34px;column-gap:7px;align-items:center;padding:0 14px}
+.cols{padding-bottom:8px;padding-top:8px}.cols span{text-align:right;white-space:nowrap}
+.row{width:100%;height:74px;text-align:left;border-top:1px solid var(--rule)}.card>.row:first-child{border-top:0}
+.row>span{display:block;white-space:nowrap}.row .r{text-align:right}
+.row .w{display:flex;align-items:center;justify-content:flex-end;gap:4px}
+.row .spark{width:100%;height:36px}
+@media (max-width:359px){.cols,.row{grid-template-columns:54px 44px 1fr 56px 22px 30px;column-gap:5px;padding:0 10px}.row>span{font-size:14px}}
+.note{padding:14px 14px 8px}
+nav{position:fixed;z-index:5;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));width:246px;margin-left:-123px;height:56px;border-radius:28px;background:#fff;box-shadow:0 1px 2px rgba(23,33,43,.1),0 6px 18px rgba(23,33,43,.1);display:grid;grid-template-columns:repeat(3,1fr)}
+nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--sub);text-decoration:none;font-size:11px;line-height:14px;border-radius:28px;-webkit-tap-highlight-color:transparent}
+nav a[aria-current]{color:var(--acc)}
+#place{position:relative;height:100dvh;overflow:hidden;background:#dbe8f2}
+#map{position:absolute;left:0;top:0;width:100%;height:calc(100dvh - 324px);touch-action:none;cursor:crosshair;display:block}
+.find{position:absolute;left:16px;right:16px;top:max(20px,env(safe-area-inset-top));display:grid;grid-template-columns:1fr 44px;gap:10px;pointer-events:none}
+.find>*{pointer-events:auto;height:44px;border-radius:22px;background:#fff;box-shadow:0 1px 2px rgba(23,33,43,.1),0 4px 12px rgba(23,33,43,.08)}
+.find input{min-width:0;width:100%;padding:0 18px;border:0;color:var(--ink);font:inherit;font-size:16px;-webkit-appearance:none;appearance:none}
+.find input::placeholder{color:var(--sub);opacity:1}
+.sheet{position:absolute;left:0;right:0;bottom:0;height:344px;padding:16px 20px calc(88px + env(safe-area-inset-bottom));border-radius:20px 20px 0 0;background:#fff;overflow-y:auto}
+.pick{display:flex;align-items:center;min-height:48px;gap:4px}.pick>div{flex:1;min-width:0}
+.pick h1{font-size:17px;line-height:22px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.go{height:44px;padding:0 22px;border-radius:22px;background:var(--acc);color:#fff;flex:none}
+.sheet h2{margin:16px 0 8px;font-size:12px;line-height:16px;font-weight:400;color:var(--sub)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;height:52px;border-top:1px solid var(--rule);text-align:left}
+.li .n{font-size:17px;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.li .t{width:96px;flex:none;color:var(--sub);white-space:nowrap}.li .w{width:64px;flex:none;display:flex;align-items:center;justify-content:flex-end;gap:5px;white-space:nowrap}
+</style>
+</head>
+<body>
+<div id="app">
+<main id="now" class="view" hidden></main>
+<main id="week" class="view" hidden></main>
+<main id="place" hidden>
+<canvas id="map" role="img" aria-label="地図。押した場所を選びます"></canvas>
+<div class="find"><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="港や地名" aria-label="港や地名で探す"><button id="here" type="button" class="ib" aria-label="現在地"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L4 10.500l6.500 3L13.500 20z"/></svg></button></div>
+<div class="sheet" id="sheet" aria-live="polite"></div>
+</main>
+<nav aria-label="画面の切り替え">
+<a href="#now"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 16c3-3 6-3 9 0s6 3 9 0"/></svg>いま</a>
+<a href="#week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>週間</a>
+<a href="#place"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4.500-4.800-7-8-7-11a7 7 0 0 1 14 0c0 3-2.500 6.200-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>場所</a>
+</nav>
+</div>
+<script src="app.js"></script>
+</body>
+</html>
