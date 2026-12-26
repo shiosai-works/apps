@@ -41,13 +41,21 @@ const WIKI = (() => {
       body: ['日の出の前後が朝まずめ、日の入の前後が夕まずめです。はっきりした決まりはなく、前後1時間ほどを指すことが多い言葉です。'],
       now: (p, t) => { if (!p) return ''; const s = sunTimes(t, p.lat, p.lon); return `${esc(p.name)}の今日　朝 ${hm(s.rise - 60)}–${hm(s.rise + 60)}　夕 ${hm(s.set - 60)}–${hm(s.set + 60)}`; },
       fish: ['昼に動く魚と夜に動く魚が入れ替わり、多くの魚がエサを食べる時間といわれます。1日の中でも特に期待できる時間です。', 'まずめと潮が動く時間が重なる日は、さらに狙い目とされます。「週間」で日を選ぶと、グラフで重なりを確かめられます。'] },
-    { id: 'wind', group: '風', title: '風の見方', lead: '矢印の向きと、強さの目安',
+    { id: 'wind', group: '風と波', title: '風の見方', lead: '矢印の向きと、強さの目安',
       fig: () => fig('風の矢印の例。5メートル、8メートル、12メートル', wind(76, 135, ink, '5 m/s', '北西の風') + wind(183, 180, ink, '8 m/s', '北の風') + wind(290, 90, '#ad4b08', '12 m/s', '西の風')),
       body: ['矢印は、風が吹いていく向きを指します。「北の風」は北から吹く風なので、矢印は下（南）を向きます。', 'しおどきでは、10 m/s以上をオレンジで示します。気象庁が「やや強い風」と呼び、風に向かって歩きにくくなる強さです。', '3日目以降の白抜きの矢印と「約」は、目安の予報を表します。'],
       fish: ['風が強いほど、仕掛けが流され、アタリも分かりにくくなります。背中から風を受ける場所を選ぶと投げやすくなります。', '海から岸へ吹く風は、波を高くします。無理をせず、強い風の日は見送ってください。'] },
+    { id: 'wave', group: '風と波', title: '風波とうねり', lead: 'その場の風が立てる波と、遠くから届く波',
+      fig: () => {
+        const chop = (u) => { const h = 9 + 5 * Math.sin(u * 17) + 3 * Math.sin(u * 41 + 1); return 60 - h * (1 - 1.7 * Math.abs(Math.sin(u * 15 * Math.PI))); }, swell = (u) => 124 - 13 * Math.sin(u * 5 * Math.PI + 0.6);
+        const band = (f, y) => `<path d="${plot(f, 480)}L352 ${y}L14 ${y}Z" fill="${sea}"/><path d="${plot(f, 480)}" fill="none" stroke="${acc}" stroke-width="2" stroke-linejoin="round"/>`;
+        return fig('風波はとがって間隔が短く、うねりは丸く間隔が長い', band(chop, 82) + band(swell, 156) + T(14, 26, '風波', 'start', ink) + T(14, 104, 'うねり', 'start', ink) + `<path d="M278 22h44M316 17l6 5-6 5" fill="none" stroke="${sub}" stroke-width="1.500" stroke-linecap="round" stroke-linejoin="round"/>` + T(270, 26, '風', 'end'));
+      },
+      body: ['<b>風波</b>　その場で吹いている風が立てる波です。形はとがって不規則で、間隔が短く、風が強いと白波が立ちます。', '<b>うねり</b>　風がやんだ後や、風の吹いていない海まで伝わってきた波です。形は丸く規則的で、間隔が長くなります。', '夏の土用波は、遠い台風から届くうねりです。台風より数日早く着くこともあります。', '予報の「波の高さ」は、高いほうから3分の1の波の平均です。100回に1回ほど、その1.5倍の波が来ます。'],
+      fish: ['適度な波は魚の警戒心をゆるめ、小魚を岸に寄せるといわれます。荒れて底が濁ると、食いが落ちることもあります。', 'うねりは、風が弱く穏やかに見える日にも届きます。浅い岸の近くで急に高くなるため、磯や堤防では特に危険です。', '釣り場に着いたら、しばらく波を見てから入ってください。しおどきに波の予報はないので、<a href="https://www.jma.go.jp/bosai/umimesh/" target="_blank" rel="noopener">気象庁の海上分布予報</a>も確かめてください。'] },
   ];
   const back = chev('M15 5l-7 7 7 7');
-  const list = () => '<div class="head"><h1>しおWiki</h1></div>' + ['潮', '時間', '風'].map((g) => `<h2 class="note s sub">${g}</h2><div class="card">${items.filter((x) => x.group === g).map((x) => `<a class="wl" href="#wiki/${x.id}"><span><span class="wt">${x.title}</span><span class="s sub">${x.lead}</span></span>${chev('M9 6l6 6-6 6')}</a>`).join('')}</div>`).join('')
+  const list = () => '<div class="head"><h1>しおWiki</h1></div>' + ['潮', '時間', '風と波'].map((g) => `<h2 class="note s sub">${g}</h2><div class="card">${items.filter((x) => x.group === g).map((x) => `<a class="wl" href="#wiki/${x.id}"><span><span class="wt">${x.title}</span><span class="s sub">${x.lead}</span></span>${chev('M9 6l6 6-6 6')}</a>`).join('')}</div>`).join('')
     + '<div class="credit">参考：<a href="https://ds.data.jma.go.jp/gmd/kaiyou/db/tide/knowledge/tide/choseki.html" target="_blank" rel="noopener">気象庁</a>、<a href="https://eco.mtk.nao.ac.jp/koyomi/wiki/" target="_blank" rel="noopener">国立天文台</a>、<a href="https://fish.shimano.com/ja-JP/content/beginners/fishing/timing/index" target="_blank" rel="noopener">シマノ</a></div>';
   const page = (id, place, t) => {
     const x = items.find((a) => a.id === id); if (!x) return null;
