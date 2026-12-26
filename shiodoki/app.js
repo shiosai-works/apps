@@ -188,6 +188,7 @@ function detail(F, i, m, isNow) {
   // 夜は少し暗く、日の出前と日の入り後の1時間で明るさを移す
   const { rise, set } = D.sun, stop = (x, o) => `<stop offset="${(x / 1440).toFixed(4)}" stop-color="#1d3f63" stop-opacity="${o}"/>`;
   const night = `<defs><linearGradient id="sun">${stop(rise - 60, 0.14)}${stop(rise - 25, 0.08)}${stop(rise, 0)}${stop(set, 0)}${stop(set + 25, 0.08)}${stop(set + 60, 0.14)}</linearGradient><clipPath id="plot"><rect x="7" y="36" width="352" height="190" rx="10"/></clipPath></defs><rect x="7" y="36" width="352" height="190" fill="url(#sun)"/>`;
+  const sunText = `<g font-size="11" fill="#45515d"><text x="${Math.max(74, CX(rise) - 4)}" y="219" text-anchor="end">日の出 ${hm(rise)}</text><text x="${Math.min(290, CX(set) + 4)}" y="219">日の入 ${hm(set)}</text></g>`;
   const cx = CX(m), cy = CY(v);
   return `<div class="lead"><div class="sub">${next ? (at ? (at.high ? '満潮、次の干潮まで' : '干潮、次の満潮まで') : next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
@@ -197,7 +198,7 @@ function detail(F, i, m, isNow) {
 <div><span class="s sub">天気</span><b>${(w && w.sky) || '–'}</b></div><div><span class="s sub">気温</span><b>${w && w.t != null ? w.t + '°' : '–'}</b></div>
 <div><span class="s sub">潮位</span><b>${Number.isFinite(v) ? cm(F.p, Math.round(v)) : '–'}<i> cm</i></b></div></div>
 <div class="card"><div class="strip">${step(-1)}${isNow && (i > 0 || ui.m !== null) ? `<button type="button" class="back" data-act="reset"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.500-5.800L4 8.500M4 4v4.500h4.500M12 8v4.500l3 1.800"/></svg>現在時刻</button>` : ''}${step(1)}</div><div class="chart"><svg viewBox="0 0 366 414" role="img" aria-label="${aria}" font-size="12">
-<g clip-path="url(#plot)">${line ? `<path d="${line}L359 226L7 226Z" fill="${SEA}"/>` : ''}${night}</g>${line ? `<path d="${line}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round"/>` : ''}
+<g clip-path="url(#plot)">${line ? `<path d="${line}L359 226L7 226Z" fill="${SEA}"/>` : ''}${night}</g>${sunText}${line ? `<path d="${line}" fill="none" stroke="${ACC}" stroke-width="2" stroke-linejoin="round"/>` : ''}
 <rect x="${8 + k * 44}" y="238" width="42" height="164" rx="10" fill="${BG}"/>
 <line x1="${cx}" x2="${cx}" y1="34" y2="226" stroke="${INK}"/>${Number.isFinite(cy) ? `<circle cx="${cx}" cy="${cy}" r="6" fill="${INK}" stroke="#fff" stroke-width="2"/>` : ''}
 <text x="${Math.max(24, Math.min(342, cx))}" y="26" text-anchor="middle" fill="${INK}" font-weight="500">${hm(m)}</text>${labels}${slots}</svg>
