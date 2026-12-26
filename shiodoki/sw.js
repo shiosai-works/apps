@@ -1,5 +1,5 @@
 const V = 'shiodoki-v1';
-const SHELL = ['./', 'index.html', 'app.js', 'wiki.js', 'places.json', 'map.json', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
+const SHELL = ['./', 'index.html', 'app.js', 'wiki.js', 'month.js', 'places.json', 'map.json', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 const put = (name, req, res) => { const c = res.clone(); caches.open(name).then((x) => x.put(req, c)); return res; };
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // 同じドメインの別アプリのキャッシュには触らない

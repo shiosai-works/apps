@@ -30,8 +30,8 @@ function load(url, ttl = 600e3) {
 const tideYear = (st, y) => load(`${JMA}tidelevel/const/tide_astro/tide_astro_${y}_${st}.json`, 864e5);
 
 // 毎時の潮位を日をまたいで1列に並べる。先頭は base の前日0時
-async function tideSeries(st, base, off) {
-  const days = Array.from({ length: 11 }, (_, i) => base + (i - 1) * 864e5);
+async function tideSeries(st, base, off, n = 11) {
+  const days = Array.from({ length: n }, (_, i) => base + (i - 1) * 864e5);
   const years = [...new Set(days.map((t) => new Date(t).getUTCFullYear()))];
   const files = {};
   await Promise.all(years.map(async (y) => { files[y] = await tideYear(st, y).catch((e) => { if (y === new Date(base).getUTCFullYear()) throw e; return null; }); }));
@@ -45,10 +45,10 @@ function level(H, m) {
   const x = m + 1440, i = Math.floor(x / 60), t = (x % 60) / 60, a = H[i - 1], b = H[i], c = H[i + 1], d = H[i + 2];
   return b + 0.5 * t * (c - a + t * (2 * a - 5 * b + 4 * c - d + t * (3 * (b - c) + d - a)));
 }
-function turnsOf(H) {
+function turnsOf(H, days = 9) {
   const out = [];
   let prev = level(H, -1380), dir = 0, flat = null;
-  for (let m = -1379; m < 9 * 1440; m++) {
+  for (let m = -1379; m < days * 1440; m++) {
     const v = level(H, m), s = Math.sign(v - prev);
     if (!Number.isFinite(v)) { dir = 0; flat = null; }
     else if (s === 0) flat ??= m - 1;
@@ -157,6 +157,8 @@ const sky = (name, dark, x, y, z) => {
   return g ? `<g transform="translate(${x} ${y}) scale(${z / 24})">${g}</g>` : '';
 };
 const svg = (z, inner) => `<svg width="${z}" height="${z}" viewBox="0 0 ${z} ${z}" aria-hidden="true">${inner}</svg>`;
+// 半円の太陽に、日の出は上向き、日の入は下向きの矢印
+const sunIcon = (x, y, up) => `<g transform="translate(${x} ${y})" fill="none" stroke="#45515d" stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round"><path d="M.500 11.500h13M3.500 11.500a3.500 3.500 0 0 1 7 0"/><path d="${up ? 'M7 5.500V1M5 3l2-2 2 2' : 'M7 1v4.500M5 3.500l2 2 2-2'}"/></g>`;
 const chev = (d) => `<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${d}"/></svg>`;
 const curve = (F, i, x, y, step) => { const q = []; for (let k = 0; k <= 1440; k += step) { const v = level(F.H, i * 1440 + k); if (Number.isFinite(v)) q.push(x(k).toFixed(1) + ' ' + y(v).toFixed(1)); } return q.length ? 'M' + q.join('L') : ''; };
 const far = (p) => (p.km < 1 ? '' : (p.name === p.stn ? '' : p.stn + 'の潮位、') + p.km + 'km先' + (p.name === p.stn ? 'の潮位' : '') + (p.km >= 20 ? '（目安）' : ''));
@@ -188,10 +190,8 @@ function detail(F, i, m, isNow) {
   // 夜は少し暗く、日の出前と日の入り後の1時間で明るさを移す
   const { rise, set } = D.sun, stop = (x, o) => `<stop offset="${(x / 1440).toFixed(4)}" stop-color="#1d3f63" stop-opacity="${o}"/>`;
   const night = `<defs><linearGradient id="sun">${stop(rise - 60, 0.14)}${stop(rise - 25, 0.08)}${stop(rise, 0)}${stop(set, 0)}${stop(set + 25, 0.08)}${stop(set + 60, 0.14)}</linearGradient><clipPath id="plot"><rect x="7" y="36" width="352" height="190" rx="10"/></clipPath></defs><rect x="7" y="36" width="352" height="190" fill="url(#sun)"/>`;
-  // 半円の太陽に、日の出は上向き、日の入は下向きの矢印
-  const sunIcon = (x, up) => `<g transform="translate(${x} 208)" fill="none" stroke="#45515d" stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round"><path d="M.500 11.500h13M3.500 11.500a3.500 3.500 0 0 1 7 0"/><path d="${up ? 'M7 5.500V1M5 3l2-2 2 2' : 'M7 1v4.500M5 3.500l2 2 2-2'}"/></g>`;
   const rx = Math.max(54, CX(rise) - 5), sx = Math.min(306, CX(set) + 5);
-  const sunText = `${sunIcon(rx - 41, true)}${sunIcon(sx, false)}<g font-size="11" fill="#45515d"><text x="${rx}" y="219" text-anchor="end">${hm(rise)}</text><text x="${sx + 17}" y="219">${hm(set)}</text></g>`;
+  const sunText = `${sunIcon(rx - 41, 208, true)}${sunIcon(sx, 208, false)}<g font-size="11" fill="#45515d"><text x="${rx}" y="219" text-anchor="end">${hm(rise)}</text><text x="${sx + 17}" y="219">${hm(set)}</text></g>`;
   const cx = CX(m), cy = CY(v);
   return `<div class="lead"><div class="sub">${next ? (at ? (at.high ? '満潮、次の干潮まで' : '干潮、次の満潮まで') : next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
@@ -221,7 +221,7 @@ function weekList(F) {
 <span class="w ${W && W.top >= 10 ? 'warn' : ''}">${W ? svg(16, arrow(W, 0, 0, 16)) + (W.est ? '約' : '') + W.top : '–'}</span>${svg(24, sky(name, false, 0, 0, 24))}
 <span class="r">${D.mx == null ? '–' : D.mx + '°'}<br><span class="sub">${D.mn == null ? '' : D.mn + '°'}</span></span></button>`;
   };
-  return `<div class="head"><h1>${esc(F.p.name)}</h1><span class="s sub">${esc(far(F.p))}</span></div>
+  return `<div class="head"><h1>${esc(F.p.name)}</h1><div class="seg" role="group" aria-label="期間"><a href="#week" aria-current="true">7日間</a><a href="#month">1か月</a></div></div>${far(F.p) ? `<div class="s sub mfar">${esc(far(F.p))}</div>` : ''}
 <div class="cols s sub"><span></span><span>満潮</span><span></span><span>最大 m/s</span></div><div class="card">${F.days.slice(0, 2).map(row).join('')}</div>
 <div class="note s sub">ここから先の予報は目安</div><div class="card">${F.days.slice(2).map(row).join('')}</div>${alertRow(F)}${credit(F.days.some((D) => D.s.some((s) => s && s.om)))}`;
 }
@@ -231,12 +231,14 @@ const ui = { tab: 'now', nowDay: 0, day: null, m: null, dayM: 720, F: null, err:
 let place = store.get('place', null), saved = store.get('saved', []);
 const same = (a, b) => a && b && Math.abs(a.lat - b.lat) < 0.002 && Math.abs(a.lon - b.lon) < 0.002;
 
-function route() {
-  const [t, d] = location.hash.slice(1).split('/');
+async function route() {
+  const [t, d, name, days] = location.hash.slice(1).split('/');
+  if (t === 'month' && d && !(await MONTH.open(d, name, days)) && !place) { location.hash = '#place'; return; }
+  ui.month = t === 'month';
   ui.wiki = t === 'wiki' ? d || '' : null;
   if (ui.wiki !== null) { ui.tab = 'wiki'; ui.day = null; }
   else if (!place) { ui.tab = 'place'; ui.day = null; }
-  else { ui.tab = ['now', 'week', 'place'].includes(t) ? t : 'now'; ui.day = ui.tab === 'week' && /^[0-6]$/.test(d || '') ? +d : null; }
+  else { ui.tab = ui.month ? 'week' : ['now', 'week', 'place'].includes(t) ? t : 'now'; ui.day = ui.tab === 'week' && /^[0-6]$/.test(d || '') ? +d : null; }
   render(); scrollTo(0, 0);
   if (ui.tab === 'place') openPlace(); else if (ui.tab !== 'wiki') refresh();
 }
@@ -246,6 +248,7 @@ function render() {
   document.querySelectorAll('nav a').forEach((a) => { if (a.hash === '#' + ui.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (ui.tab === 'place') return;
   if (ui.tab === 'wiki') { $('wiki').innerHTML = (ui.wiki && WIKI.page(ui.wiki, place, today())) || WIKI.list(); return; }
+  if (ui.tab === 'week' && ui.month) { MONTH.draw(); return; }
   const el = $(ui.tab), F = ui.F, focus = document.activeElement?.id === 'scrub';
   if (!F) { el.innerHTML = `<div class="head"><h1>${esc(place.name)}</h1></div>` + (ui.err ? '<div class="msg"><span>データを取得できませんでした</span><button type="button" data-act="retry">再読み込み</button></div>' : '<div class="msg" role="status">読み込んでいます</div>'); return; }
   if (ui.tab === 'now') { const D = F.days[ui.nowDay]; el.innerHTML = `<div class="head"><h1>${esc(F.p.name)}</h1><span class="sub">${D.mo}月${D.n}日 ${D.w}　${D.name}</span></div>` + detail(F, ui.nowDay, ui.m ?? nowMin(), true); }
@@ -259,6 +262,7 @@ function render() {
 let seq = 0;
 async function refresh() {
   if (!place) return;
+  if (ui.tab === 'week' && ui.month) { MONTH.refresh(); return; }
   const n = ++seq, p = place;
   if (ui.F && (ui.F.p !== p || ui.F.base !== today())) { ui.F = null; ui.m = null; ui.nowDay = 0; render(); }
   ui.err = false;
@@ -474,7 +478,7 @@ addEventListener('hashchange', route);
 // 「いま」を開いたままタブを押したら、今日の現在時刻に戻す
 document.querySelector('nav a[href="#now"]').addEventListener('click', () => { ui.m = null; ui.nowDay = 0; if (ui.tab === 'now' && place) render(); });
 document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.tab !== 'place' && ui.tab !== 'wiki') { render(); refresh(); } });
-setInterval(() => { if (document.hidden || dragging || ui.tab === 'place' || ui.tab === 'wiki') return; if (ui.F && ui.F.base !== today()) refresh(); else if (ui.tab === 'now' && ui.m === null && ui.nowDay === 0) render(); }, 60000);
+setInterval(() => { if (document.hidden || dragging || ui.tab === 'place' || ui.tab === 'wiki') return; if (ui.tab === 'week' && ui.month) refresh(); else if (ui.F && ui.F.base !== today()) refresh(); else if (ui.tab === 'now' && ui.m === null && ui.nowDay === 0) render(); }, 60000);
 document.fonts?.ready.then(draw);
 document.addEventListener('DOMContentLoaded', route);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
