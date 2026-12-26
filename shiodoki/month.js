@@ -17,7 +17,7 @@ const MONTH = (() => {
 
   /* 候補日は場所ごとに、この端末に保存する */
   const pk = (p) => p.lat.toFixed(2) + ',' + p.lon.toFixed(2);
-  let M = null, sel = null, err = false, seq = 0, shared = null;
+  let M = null, sel = null, err = false, seq = 0, shared = null, undo = null; // undo: リセットした直後だけ、元に戻せるように持っておく
   const picks = () => (shared && shared.key === pk(place) ? shared.days : store.get('picks', {})[pk(place)] || []).filter((t) => t >= today()).sort((a, b) => a - b);
   function setPicks(days) { const all = store.get('picks', {}); shared = null; if (days.length) all[pk(place)] = days; else delete all[pk(place)]; store.set('picks', all); }
 
@@ -62,7 +62,7 @@ const MONTH = (() => {
     }).join('');
     el.innerHTML = head + (far(M.p) ? `<div class="s sub mfar">${esc(far(M.p))}</div>` : '') + `<div class="dows" aria-hidden="true">${[...'日月火水木金土'].map((w) => `<span>${w}</span>`).join('')}</div><div class="card cal">${cells}</div>
 <div class="card mday"><div class="mhead"><h2>${D.mo}月${D.d}日 ${D.w}<span class="sub">${D.name}</span></h2><button type="button" class="pickb${on ? ' on' : ''}" data-act="pick"><span>${on ? '候補から外す' : '候補にする'}</span></button></div>${chart(D)}${ahead < 7 ? `<a class="wxl" href="#week/${ahead}">天気と風を見る${chev('M9 6l6 6-6 6')}</a>` : ''}</div>`
-      + (P.length ? `<div class="card cand"><span><i></i>候補 ${P.length}日</span><button type="button" data-act="send">友だちに送る</button></div>` : '') + credit(false);
+      + (P.length ? `<div class="card cand"><span><i></i>候補 ${P.length}日</span><button type="button" class="reset" data-act="clear">リセット</button><button type="button" data-act="send">友だちに送る</button></div>` : undo && undo.key === pk(place) ? '<div class="card cand"><span role="status">候補をリセットしました</span><button type="button" data-act="undo">元に戻す</button></div>' : '') + credit(false);
     if (f !== null) el.querySelector(`[data-cell="${f}"]`)?.focus({ preventScroll: true }); else if (fp) el.querySelector('[data-act="pick"]')?.focus({ preventScroll: true });
   }
 
@@ -97,10 +97,13 @@ const MONTH = (() => {
     place = p; ui.F = null; ui.pin = null; M = null; sel = null; shared = { key: pk(p), days: list };
     return true;
   }
+  addEventListener('hashchange', () => { undo = null; });
   document.addEventListener('click', (e) => {
     const b = e.target.closest('#week button'); if (!b || !ui.month || !M) return;
     if (b.dataset.cell !== undefined) { sel = M.days[+b.dataset.cell].t; draw(); }
-    else if (b.dataset.act === 'pick') { const t = sel, P = picks(); setPicks(P.includes(t) ? P.filter((x) => x !== t) : [...P, t]); draw(); }
+    else if (b.dataset.act === 'pick') { const t = sel, P = picks(); undo = null; setPicks(P.includes(t) ? P.filter((x) => x !== t) : [...P, t]); draw(); }
+    else if (b.dataset.act === 'clear') { undo = { key: pk(place), days: picks() }; setPicks([]); draw(); $('week').querySelector('[data-act="undo"]')?.focus({ preventScroll: true }); }
+    else if (b.dataset.act === 'undo' && undo) { setPicks(undo.days); undo = null; draw(); $('week').querySelector('[data-act="clear"]')?.focus({ preventScroll: true }); }
     else if (b.dataset.act === 'send') openSend();
   });
   return { draw, refresh, open, holidays };
