@@ -188,7 +188,10 @@ function detail(F, i, m, isNow) {
   // 夜は少し暗く、日の出前と日の入り後の1時間で明るさを移す
   const { rise, set } = D.sun, stop = (x, o) => `<stop offset="${(x / 1440).toFixed(4)}" stop-color="#1d3f63" stop-opacity="${o}"/>`;
   const night = `<defs><linearGradient id="sun">${stop(rise - 60, 0.14)}${stop(rise - 25, 0.08)}${stop(rise, 0)}${stop(set, 0)}${stop(set + 25, 0.08)}${stop(set + 60, 0.14)}</linearGradient><clipPath id="plot"><rect x="7" y="36" width="352" height="190" rx="10"/></clipPath></defs><rect x="7" y="36" width="352" height="190" fill="url(#sun)"/>`;
-  const sunText = `<g font-size="11" fill="#45515d"><text x="${Math.max(74, CX(rise) - 4)}" y="219" text-anchor="end">日の出 ${hm(rise)}</text><text x="${Math.min(290, CX(set) + 4)}" y="219">日の入 ${hm(set)}</text></g>`;
+  // 半円の太陽に、日の出は上向き、日の入は下向きの矢印
+  const sunIcon = (x, up) => `<g transform="translate(${x} 208)" fill="none" stroke="#45515d" stroke-width="1.200" stroke-linecap="round" stroke-linejoin="round"><path d="M.500 11.500h13M3.500 11.500a3.500 3.500 0 0 1 7 0"/><path d="${up ? 'M7 5.500V1M5 3l2-2 2 2' : 'M7 1v4.500M5 3.500l2 2 2-2'}"/></g>`;
+  const rx = Math.max(54, CX(rise) - 5), sx = Math.min(306, CX(set) + 5);
+  const sunText = `${sunIcon(rx - 41, true)}${sunIcon(sx, false)}<g font-size="11" fill="#45515d"><text x="${rx}" y="219" text-anchor="end">${hm(rise)}</text><text x="${sx + 17}" y="219">${hm(set)}</text></g>`;
   const cx = CX(m), cy = CY(v);
   return `<div class="lead"><div class="sub">${next ? (at ? (at.high ? '満潮、次の干潮まで' : '干潮、次の満潮まで') : next.high ? '上げ潮、満潮まで' : '下げ潮、干潮まで') : '潮位の予測がありません'}</div>
 <div class="big">${left >= 60 ? Math.floor(left / 60) + '<i>時間</i>' : ''}${next ? (left % 60) + '<i>分</i>' : '–'}</div>
@@ -230,16 +233,19 @@ const same = (a, b) => a && b && Math.abs(a.lat - b.lat) < 0.002 && Math.abs(a.l
 
 function route() {
   const [t, d] = location.hash.slice(1).split('/');
-  if (!place) { ui.tab = 'place'; ui.day = null; }
+  ui.wiki = t === 'wiki' ? d || '' : null;
+  if (ui.wiki !== null) { ui.tab = 'wiki'; ui.day = null; }
+  else if (!place) { ui.tab = 'place'; ui.day = null; }
   else { ui.tab = ['now', 'week', 'place'].includes(t) ? t : 'now'; ui.day = ui.tab === 'week' && /^[0-6]$/.test(d || '') ? +d : null; }
   render(); scrollTo(0, 0);
-  if (ui.tab === 'place') openPlace(); else refresh();
+  if (ui.tab === 'place') openPlace(); else if (ui.tab !== 'wiki') refresh();
 }
 function render() {
-  for (const t of ['now', 'week', 'place']) $(t).hidden = ui.tab !== t;
+  for (const t of ['now', 'week', 'place', 'wiki']) $(t).hidden = ui.tab !== t;
   for (const t of ['now', 'week']) if (ui.tab !== t) $(t).textContent = '';
   document.querySelectorAll('nav a').forEach((a) => { if (a.hash === '#' + ui.tab) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   if (ui.tab === 'place') return;
+  if (ui.tab === 'wiki') { $('wiki').innerHTML = (ui.wiki && WIKI.page(ui.wiki, place, today())) || WIKI.list(); return; }
   const el = $(ui.tab), F = ui.F, focus = document.activeElement?.id === 'scrub';
   if (!F) { el.innerHTML = `<div class="head"><h1>${esc(place.name)}</h1></div>` + (ui.err ? '<div class="msg"><span>データを取得できませんでした</span><button type="button" data-act="retry">再読み込み</button></div>' : '<div class="msg" role="status">読み込んでいます</div>'); return; }
   if (ui.tab === 'now') { const D = F.days[ui.nowDay]; el.innerHTML = `<div class="head"><h1>${esc(F.p.name)}</h1><span class="sub">${D.mo}月${D.n}日 ${D.w}　${D.name}</span></div>` + detail(F, ui.nowDay, ui.m ?? nowMin(), true); }
@@ -467,8 +473,8 @@ $('here').addEventListener('click', () => {
 addEventListener('hashchange', route);
 // 「いま」を開いたままタブを押したら、今日の現在時刻に戻す
 document.querySelector('nav a[href="#now"]').addEventListener('click', () => { ui.m = null; ui.nowDay = 0; if (ui.tab === 'now' && place) render(); });
-document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.tab !== 'place') { render(); refresh(); } });
-setInterval(() => { if (document.hidden || dragging || ui.tab === 'place') return; if (ui.F && ui.F.base !== today()) refresh(); else if (ui.tab === 'now' && ui.m === null && ui.nowDay === 0) render(); }, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden && ui.tab !== 'place' && ui.tab !== 'wiki') { render(); refresh(); } });
+setInterval(() => { if (document.hidden || dragging || ui.tab === 'place' || ui.tab === 'wiki') return; if (ui.F && ui.F.base !== today()) refresh(); else if (ui.tab === 'now' && ui.m === null && ui.nowDay === 0) render(); }, 60000);
 document.fonts?.ready.then(draw);
-route();
+document.addEventListener('DOMContentLoaded', route);
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});

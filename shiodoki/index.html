@@ -68,11 +68,17 @@ svg{display:block}
 .row .spark{width:100%;height:36px}
 @media (max-width:359px){.cols,.row{grid-template-columns:54px 44px 1fr 56px 22px 30px;column-gap:5px;padding:0 10px}.row>span{font-size:14px}}
 .note{padding:14px 14px 8px}
-nav{position:fixed;z-index:5;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));width:246px;margin-left:-123px;height:60px;padding:5px;border-radius:30px;background:#fff;box-shadow:0 1px 2px rgba(23,33,43,.1),0 6px 18px rgba(23,33,43,.1);display:grid;grid-template-columns:repeat(3,1fr)}
+nav{position:fixed;z-index:5;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));width:min(326px,calc(100vw - 24px));transform:translateX(-50%);height:60px;padding:5px;border-radius:30px;background:#fff;box-shadow:0 1px 2px rgba(23,33,43,.1),0 6px 18px rgba(23,33,43,.1);display:grid;grid-template-columns:repeat(4,1fr)}
 nav a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;color:var(--sub);text-decoration:none;font-size:11px;line-height:14px;border-radius:25px;transition:background-color .15s,color .15s;-webkit-tap-highlight-color:transparent}
 nav a[aria-current]{background:var(--acc);color:#fff;font-weight:500}
 nav a[aria-current] svg{stroke-width:2.2}
 @media (prefers-reduced-motion:reduce){nav a{transition:none}}
+.view>h2.note{margin:0;font-weight:400}
+.wl{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:68px;padding:10px 12px 10px 16px;border-top:1px solid var(--rule);color:var(--ink);text-decoration:none}.wl:first-child{border-top:0}
+.wl>span>span{display:block}.wl .wt{font-size:16px;line-height:22px}.wl svg{color:#8794a0;flex:none;width:18px;height:18px}
+.fig{margin-top:12px}.fig svg{width:100%;height:auto}
+.art{padding:20px 8px 0;font-size:15px;line-height:26px}.art p{margin:0 0 12px}.art b{font-weight:500}.art h2{margin:28px 0 8px;font-size:15px;line-height:22px;font-weight:500;color:var(--acc)}
+.art .today{margin-bottom:16px;font-size:13px;line-height:20px;color:var(--sub)}
 #place{position:relative;height:100dvh;overflow:hidden;background:#dbe8f2}
 #map{position:absolute;left:0;top:0;width:100%;height:calc(100dvh - 324px);touch-action:none;cursor:crosshair;display:block}
 .find{position:absolute;left:16px;right:16px;top:max(20px,env(safe-area-inset-top));display:grid;grid-template-columns:1fr 44px;gap:10px;pointer-events:none}
@@ -93,6 +99,7 @@ nav a[aria-current] svg{stroke-width:2.2}
 <div id="app">
 <main id="now" class="view" hidden></main>
 <main id="week" class="view" hidden></main>
+<main id="wiki" class="view" hidden></main>
 <main id="place" hidden>
 <canvas id="map" role="img" aria-label="地図。押した場所を選びます"></canvas>
 <div class="find"><input id="q" type="search" autocomplete="off" enterkeyhint="search" placeholder="港や地名" aria-label="港や地名で探す"><button id="here" type="button" class="ib" aria-label="現在地"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M20 4L4 10.500l6.500 3L13.500 20z"/></svg></button></div>
@@ -102,8 +109,10 @@ nav a[aria-current] svg{stroke-width:2.2}
 <a href="#now"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" aria-hidden="true"><path d="M3 9c3-3 6-3 9 0s6 3 9 0M3 16c3-3 6-3 9 0s6 3 9 0"/></svg>いま</a>
 <a href="#week"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="5" width="16" height="15" rx="3"/><path d="M4 10h16M9 3v4M15 3v4"/></svg>週間</a>
 <a href="#place"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linejoin="round" aria-hidden="true"><path d="M12 21c-4.500-4.800-7-8-7-11a7 7 0 0 1 14 0c0 3-2.500 6.200-7 11z"/><circle cx="12" cy="10" r="2.500"/></svg>場所</a>
+<a href="#wiki"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.800" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 7c-2-1.700-4.700-2-8-2v13c3.300 0 6 .300 8 2 2-1.700 4.700-2 8-2V5c-3.300 0-6 .300-8 2zM12 7v13"/></svg>しおWiki</a>
 </nav>
 </div>
-<script src="app.js"></script>
+<script src="app.js" defer></script>
+<script src="wiki.js" defer></script>
 </body>
 </html>
