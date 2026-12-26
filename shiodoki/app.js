@@ -89,7 +89,8 @@ function sunTimes(t, lat, lon) {
   return { rise: calc(-1), set: calc(1) };
 }
 
-const wmo = (c) => (c <= 2 ? '晴れ' : c <= 48 ? 'くもり' : [71, 73, 75, 77, 85, 86].includes(c) ? '雪' : [56, 57, 66, 67].includes(c) ? '雨か雪' : '雨');
+// 51（ごく弱い霧雨）は雨量がほとんどないので、くもりとして扱う
+const wmo = (c) => (c <= 2 ? '晴れ' : c <= 51 ? 'くもり' : [71, 73, 75, 77, 85, 86].includes(c) ? '雪' : [56, 57, 66, 67].includes(c) ? '雨か雪' : '雨');
 function jmaSlots(d) {
   const out = {}, A = d.areaTimeSeries, P = d.pointTimeSeries, temp = {}, mx = {}, mn = {};
   P.timeDefines.forEach((t, i) => { const k = t.dateTime.slice(0, 13); temp[k] = P.temperature[i]; mx[k] = P.maxTemperature?.[i]; mn[k] = P.minTemperature?.[i]; });
@@ -122,7 +123,7 @@ async function forecast(p, full = true) {
   const [H, jma, ec] = await Promise.all([
     tideSeries(p.st, base, p.off),
     load(`${JMA}jmatile/data/wdist/VPFD/${p.area}.json`).then(jmaSlots).catch(() => { miss.push('jma'); return {}; }),
-    full ? load(omUrl(p, 'ecmwf_ifs025', 8), 1800e3).then((d) => omSlots(d, true)).catch(() => { miss.push('ec'); return {}; }) : {},
+    full ? load(omUrl(p, 'ecmwf_ifs', 8), 1800e3).then((d) => omSlots(d, true)).catch(() => { miss.push('ec'); return {}; }) : {},
   ]);
   const key = (i, h) => ymd(base + i * 864e5) + 'T' + p2(h);
   // 今日の過ぎた時間と、発表前の明日の分は気象庁の数値モデルで補う
