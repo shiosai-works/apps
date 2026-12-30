@@ -36,7 +36,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:2px solid 
 <h1>音声のテスト</h1>
 <p>画面に出る数を声で言い、正しく聞き取れるかを50回ためします。計算アプリで声の回答を使えるかを決めるためのテストです。</p>
 <div class="card"><h2>声の送り先</h2><p>声を文字に直すとき、録音がAppleなど、ブラウザの提供元のサーバーへ送られることがあります。このページは、声も結果も保存しません。</p></div>
-<div class="card"><h2>やり方</h2><ol><li>始める前に、このアプリを一度終了して開き直します。前の聞き取りが残っていると、声が届かないことがあります。</li><li>マイクの許可を聞かれたら「許可」を選びます。</li><li>「はい」と声がして赤い丸がついたら、出ている数を言います。</li><li>後半の25回は、効果音を鳴らしてから聞き取ります。</li></ol></div>
+<div class="card"><h2>やり方</h2><ol><li>始める前に、このアプリを一度終了して開き直します。前の聞き取りが残っていると、声が届かないことがあります。</li><li>マイクの許可を聞かれたら「許可」を選びます。</li><li>赤い丸がついたら、出ている数を言います。2回目からは、先に「はい」と声がします。</li><li>「おして はなす」のボタンが出たら、1回ずつ押してから言います。</li><li>後半の25回は、効果音を鳴らしてから聞き取ります。</li></ol></div>
 <p>50回のうち45回以上で合格です。計算アプリと同じように、ホーム画面から開いてためしてください。</p>
 <button class="go" id="start">送り先を了解して始める</button><button id="back">けいさんに もどる</button>
 </section>
@@ -59,7 +59,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:2px solid 
 <div class="two"><button id="again">もう一度</button><button id="back2">けいさんに もどる</button></div>
 </section>
 
-<section id="err" hidden><h1>聞き取りを始められません</h1><div class="card" id="why"></div><button class="go" id="retry">もう一度ためす</button><button id="back3">けいさんに もどる</button></section>
+<section id="err" hidden><h1>聞き取りを始められません</h1><div class="card" id="why"></div><div class="card" id="how"><h2>設定を確かめる場所</h2><ol><li>「設定」→「一般」→「キーボード」で「音声入力」をオンにします。</li><li>「設定」→「アプリ」→「Safari」→「マイク」を「確認」か「許可」にします。</li><li>このアプリを終了して、開き直します。</li></ol></div><button class="go" id="retry">もう一度ためす</button><button id="back3">けいさんに もどる</button></section>
 </main>
 <script src="suuji.js"></script>
 <script>
@@ -76,25 +76,28 @@ let T=null,ac=null;
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();[784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.19)})}catch(e){}}
 
 // iOS 27では、聞き取りを途中で切ると次から声が届かなくなる不具合が報告されている（WebKit 321436・326069・331739）。
-// 回避策として、聞き取りの前に短い読み上げをはさみ、途中では切らずに自然に終わるのを待つ。
+// 回避策として、2回目からは聞き取りの前に短い読み上げをはさみ、途中では切らずに自然に終わるのを待つ。
+// iOSの start() は、ボタンを押した処理の中で呼ばないと not-allowed になる。最初の1回は必ず押した直後に始め、
+// 2回目から自動で始められなければ、読み上げを先に済ませてから1回ずつ押してもらう。
 function say(text,cb){
   let done=false;const f=()=>{if(!done){done=true;cb()}},ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return f();
   const u=T.utt=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=1.2;u.onend=u.onerror=f;ss.speak(u);setTimeout(f,3000);
 }
 function start(){
   if(!SR)return fail('no-api');
-  T={q:[...half(),...half()],i:0,out:[],none:0,cut:0,deaf:0,tries:0,gaps:[],log:[],manual:false,sound:false,rec:null,ph:'',ever:false};
+  T={q:[...half(),...half()],i:0,out:[],none:0,cut:0,deaf:0,tries:0,gaps:[],log:[],manual:false,sound:false,rec:null,ph:'',ever:false,first:true,btn:''};
   show('test');$('#talk').hidden=true;ask();
 }
 function ask(){
   if(T.i>=N)return finish();
   T.tries=0;T.ph='wait';$('#num').textContent=T.q[T.i];$('#cnt').textContent=(T.i+1)+' / '+N;$('#score').textContent='正しく入った '+T.out.filter(o=>o.ok).length;$('#heard').textContent='';
-  if(T.i===HALF&&!T.sound){button('つづける','ここからは おとが なるよ');return}
-  if(T.manual){button('おして はなす','ボタンを おしてね');return}
+  if(T.first){T.first=false;mic(false,'');return listen()}
+  if(T.i===HALF&&!T.sound){T.btn='go';button('つづける','ここからは おとが なるよ');return}
   ready();
 }
 const button=(b,m)=>{$('#talk').textContent=b;$('#talk').hidden=false;mic(false,m)};
-const ready=()=>{const t=T,go=()=>T===t&&t.ph==='wait'&&say('はい',()=>T===t&&t.ph==='wait'&&listen());mic(false,'');if(T.i>=HALF){beep();setTimeout(go,420)}else go()};
+const talk=m=>{T.btn='talk';button('おして はなす',m||'ボタンを おしてから いってね')};
+const ready=m=>{const t=T,on=()=>T===t&&t.ph==='wait',go=()=>on()&&say('はい',()=>on()&&(t.manual?talk(m):listen()));mic(false,'');if(T.i>=HALF){beep();setTimeout(go,420)}else go()};
 const mic=(on,t)=>{$('#mic').className=on?'on':'';$('#mt').textContent=t};
 
 function listen(){
@@ -109,7 +112,7 @@ function listen(){
   const empty=()=>{if(!mine()||done)return;done=true;T.none++;T.deaf=voice?0:T.deaf+1;
     if(T.deaf>=3)return next(()=>finish('deaf'));
     T.tries++;if(T.tries>=3)return judge([],0,next);
-    mic(false,'もういちど いってね');next(()=>{T.ph='wait';if(T.manual)button('おして はなす','もういちど ボタンを おしてね');else setTimeout(()=>T===t&&T.ph==='wait'&&T.i===n0&&ready(),300)})};
+    mic(false,'もういちど いってね');next(()=>{T.ph='wait';setTimeout(()=>T===t&&T.ph==='wait'&&T.i===n0&&ready('もういちど ボタンを おしてね'),300)})};
   const dog=setTimeout(()=>{if(mine()&&!done){at('無');empty()}},12000);
   r.onstart=()=>{at('S');if(mine()){T.ever=true;mic(true,'かずを いってね')}};
   r.onaudiostart=()=>at('A');r.onspeechstart=()=>{voice=true;at('V')};
@@ -118,8 +121,8 @@ function listen(){
     clearTimeout(timer);if(last.isFinal)settle();else timer=setTimeout(settle,alts.some(a=>suuji(a)!==null)?700:1500)};
   r.onerror=e=>{if(!mine())return;at('E:'+e.error+' ');if(done)return;
     if(e.error==='not-allowed'||e.error==='service-not-allowed'){done=true;ended=true;clearTimeout(dog);
-      if(T.ever&&!T.manual){T.manual=true;T.ph='wait';button('おして はなす','ボタンを おしてね');return}  // 自動で始められない環境では、1回ずつ押してもらう
-      return fail(e.error)}
+      if(T.ever&&!T.manual){T.manual=true;T.ph='wait';talk();return}  // 自動で始められない環境では、1回ずつ押してもらう
+      return fail(e.error,e.message)}
     if(e.error==='language-not-supported'||(e.error==='audio-capture'&&!T.ever)){done=true;clearTimeout(dog);return fail(e.error)}};
   r.onend=()=>{at('Z');if(!mine())return;ended=true;clearTimeout(timer);clearTimeout(dog);if(judged)T.gaps.push(performance.now()-judged);if(!done){if(alts.length)settle();else empty()}else if(after){const f=after;after=null;f()}};
   try{r.start()}catch(e){at('X');ended=true;empty()}
@@ -134,12 +137,11 @@ function halt(){const r=T&&T.rec;if(r){r.onresult=r.onerror=r.onend=r.onstart=nu
 
 const WHY={
   'no-api':'この開き方では、音声の聞き取りを使えません。iPhoneやiPadではSafariで開いてください。',
-  'not-allowed':'マイクか音声の聞き取りが許可されていません。端末の設定で、マイクの許可と、キーボードの「音声入力」がオンになっているかを確かめてください。',
-  'service-not-allowed':'端末が音声の聞き取りを許可していません。端末の設定で、キーボードの「音声入力」がオンになっているかを確かめてください。',
+  'not-allowed':'マイクか音声の聞き取りが許可されていません。',
+  'service-not-allowed':'この端末では、音声の聞き取りがオフになっています。',
   'audio-capture':'マイクが見つかりません。ほかのアプリがマイクを使っていないかを確かめてください。',
   'language-not-supported':'この端末では日本語の聞き取りを使えません。'};
-let lastErr='';
-function fail(k){halt();T=null;lastErr=k;$('#why').textContent=WHY[k]+'（'+k+'・'+place()+'）';show('err')}
+function fail(k,m=''){halt();T=null;$('#why').textContent=WHY[k]+'（'+k+(m?'・'+m:'')+'・'+place()+'）';$('#how').hidden=!/allowed/.test(k);show('err')}
 const place=()=>(navigator.standalone||matchMedia('(display-mode:standalone)').matches?'ホーム画面から':'ブラウザから')+(navigator.userAgent.match(/Version\/[\d.]+|Chrome\/\d+/)||[''])[0].replace(/^/,' ').trimEnd();
 
 let TEXT='';
@@ -155,7 +157,7 @@ function finish(why=''){
   $('#msg').textContent='';T=null;show('done');
 }
 $('#start').onclick=$('#again').onclick=$('#retry').onclick=start;
-$('#talk').onclick=()=>{if(!T||T.ph!=='wait')return;$('#talk').hidden=true;if(T.i>=HALF)T.sound=true;ready()};
+$('#talk').onclick=()=>{if(!T||T.ph!=='wait')return;$('#talk').hidden=true;if(T.btn==='go'){T.sound=true;ready()}else listen()};
 $('#skip').onclick=()=>{if(T&&T.ph!=='judge'){if(T.ph==='listen')T.cut++;halt();$('#talk').hidden=true;judge([],0,f=>f())}};
 $('#stop').onclick=()=>{if(T&&(T.out.length||T.log.length))finish();else{halt();T=null;show('intro')}};
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(TEXT);$('#msg').textContent='コピーしました。'}catch(e){$('#msg').textContent='コピーできませんでした。画面を撮って残してください。'}};

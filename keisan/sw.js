@@ -1,4 +1,4 @@
-const V = 'keisan-v2';
+const V = 'keisan-v3';
 const SHELL = ['./', 'index.html', 'koe.html', 'suuji.js', 'font-500.woff2', 'font-800.woff2', 'manifest.webmanifest', 'icon.svg', 'icon-192.png', 'icon-512.png', 'apple-touch-icon.png'];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(V).then((c) => c.addAll(SHELL.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 // 同じドメインの別アプリのキャッシュには触らない
