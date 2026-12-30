@@ -36,7 +36,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:2px solid 
 <h1>音声のテスト</h1>
 <p>画面に出る数を声で言い、正しく聞き取れるかを50回ためします。計算アプリで声の回答を使えるかを決めるためのテストです。</p>
 <div class="card"><h2>声の送り先</h2><p>声を文字に直すとき、録音がAppleなど、ブラウザの提供元のサーバーへ送られることがあります。このページは、声も結果も保存しません。</p></div>
-<div class="card"><h2>やり方</h2><ol><li>マイクの許可を聞かれたら「許可」を選びます。</li><li>赤い丸がついたら、出ている数を言います。</li><li>後半の25回は、効果音のすぐあとに聞き取ります。</li></ol></div>
+<div class="card"><h2>やり方</h2><ol><li>始める前に、このアプリを一度終了して開き直します。前の聞き取りが残っていると、声が届かないことがあります。</li><li>マイクの許可を聞かれたら「許可」を選びます。</li><li>「はい」と声がして赤い丸がついたら、出ている数を言います。</li><li>後半の25回は、効果音を鳴らしてから聞き取ります。</li></ol></div>
 <p>50回のうち45回以上で合格です。計算アプリと同じように、ホーム画面から開いてためしてください。</p>
 <button class="go" id="start">送り先を了解して始める</button><button id="back">けいさんに もどる</button>
 </section>
@@ -52,6 +52,7 @@ table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:2px solid 
 
 <section id="done" hidden>
 <div class="card" id="judge"></div>
+<p id="note" hidden></p>
 <div class="card"><table id="tbl"></table></div>
 <div class="card" id="missBox"><h2>まちがえて聞こえた数</h2><ul id="miss"></ul></div>
 <button class="go" id="copy">結果をコピー</button><p id="msg" role="status"></p>
@@ -74,48 +75,62 @@ let T=null,ac=null;
 
 function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();[784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.19)})}catch(e){}}
 
+// iOS 27では、聞き取りを途中で切ると次から声が届かなくなる不具合が報告されている（WebKit 321436・326069・331739）。
+// 回避策として、聞き取りの前に短い読み上げをはさみ、途中では切らずに自然に終わるのを待つ。
+function say(text,cb){
+  let done=false;const f=()=>{if(!done){done=true;cb()}},ss=window.speechSynthesis;if(!ss||!window.SpeechSynthesisUtterance)return f();
+  const u=T.utt=new SpeechSynthesisUtterance(text);u.lang='ja-JP';u.rate=1.2;u.onend=u.onerror=f;ss.speak(u);setTimeout(f,3000);
+}
 function start(){
   if(!SR)return fail('no-api');
-  T={q:[...half(),...half()],i:0,out:[],hang:0,none:0,tries:0,manual:false,rec:null,ph:'',ever:false};
+  T={q:[...half(),...half()],i:0,out:[],none:0,cut:0,deaf:0,tries:0,gaps:[],log:[],manual:false,sound:false,rec:null,ph:'',ever:false};
   show('test');$('#talk').hidden=true;ask();
 }
 function ask(){
   if(T.i>=N)return finish();
-  T.tries=0;$('#num').textContent=T.q[T.i];$('#cnt').textContent=(T.i+1)+' / '+N;$('#score').textContent='正しく入った '+T.out.filter(o=>o.ok).length;$('#heard').textContent='';
-  if(T.manual){mic(false,'ボタンを おしてね');return}
-  if(T.i>=HALF){beep();mic(false,'');const t=T;setTimeout(()=>T===t&&listen(),420)}else listen();
+  T.tries=0;T.ph='wait';$('#num').textContent=T.q[T.i];$('#cnt').textContent=(T.i+1)+' / '+N;$('#score').textContent='正しく入った '+T.out.filter(o=>o.ok).length;$('#heard').textContent='';
+  if(T.i===HALF&&!T.sound){button('つづける','ここからは おとが なるよ');return}
+  if(T.manual){button('おして はなす','ボタンを おしてね');return}
+  ready();
 }
+const button=(b,m)=>{$('#talk').textContent=b;$('#talk').hidden=false;mic(false,m)};
+const ready=()=>{const t=T,go=()=>T===t&&t.ph==='wait'&&say('はい',()=>T===t&&t.ph==='wait'&&listen());mic(false,'');if(T.i>=HALF){beep();setTimeout(go,420)}else go()};
 const mic=(on,t)=>{$('#mic').className=on?'on':'';$('#mt').textContent=t};
 
 function listen(){
-  const t=T,r=new SR();let alts=[],timer=0,over=false;const t0=performance.now();
-  T.rec=r;T.ph='listen';r.lang='ja-JP';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
-  const mine=()=>T===t&&T.rec===r&&!over;
-  const close=()=>{over=true;clearTimeout(timer);clearTimeout(dog);r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}};
-  const again=()=>{close();T.tries++;if(T.tries>=3)judge([],0);else{mic(false,T.manual?'もういちど ボタンを おしてね':'もういちど いってね');if(!T.manual)setTimeout(()=>T===t&&T.ph==='listen'&&listen(),350)}};
-  // 何も起きないまま止まったとき
-  const dog=setTimeout(()=>{if(mine()){T.hang++;again()}},12000);
-  const settle=()=>{if(!mine())return;const ms=performance.now()-t0;close();judge(alts,ms)};
-  r.onstart=()=>{if(mine()){T.ever=true;mic(true,'かずを いってね')}};
-  r.onresult=e=>{if(!mine())return;const last=e.results[e.results.length-1];alts=Array.from(last,a=>a.transcript);$('#heard').textContent='「'+alts[0]+'」';
-    clearTimeout(timer);if(last.isFinal)settle();else if(alts.some(a=>suuji(a)!==null))timer=setTimeout(settle,700)};
-  r.onerror=e=>{if(!mine())return;
-    if(e.error==='not-allowed'||e.error==='service-not-allowed'){close();
-      if(T.ever&&!T.manual){T.manual=true;$('#talk').hidden=false;mic(false,'ボタンを おしてね');return}  // 自動で始められない環境では、1回ずつ押してもらう
+  const t=T,r=new SR(),t0=performance.now(),log=[],n0=T.i;let alts=[],timer=0,ended=false,done=false,voice=false,judged=0,after=null;
+  T.rec=r;T.ph='listen';T.log.push(log);
+  const at=k=>{if(log.length<14)log.push(k+((performance.now()-t0)/1000).toFixed(1))},mine=()=>T===t&&T.rec===r;
+  r.lang='ja-JP';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  // 自然に終わるのを待ってから次へ。5秒待っても終わらないときだけ切る
+  const next=f=>{if(ended)return f();after=f;setTimeout(()=>{if(mine()&&!ended){T.cut++;at('切');end()}},5000)};
+  const end=()=>{if(ended)return;ended=true;clearTimeout(timer);clearTimeout(dog);if(judged)T.gaps.push(performance.now()-judged);r.onresult=r.onerror=r.onend=null;try{r.abort()}catch(e){}if(after)after()};
+  const settle=()=>{if(!mine()||done)return;done=true;judged=performance.now();T.deaf=0;judge(alts,judged-t0,next)};
+  const empty=()=>{if(!mine()||done)return;done=true;T.none++;T.deaf=voice?0:T.deaf+1;
+    if(T.deaf>=3)return next(()=>finish('deaf'));
+    T.tries++;if(T.tries>=3)return judge([],0,next);
+    mic(false,'もういちど いってね');next(()=>{T.ph='wait';if(T.manual)button('おして はなす','もういちど ボタンを おしてね');else setTimeout(()=>T===t&&T.ph==='wait'&&T.i===n0&&ready(),300)})};
+  const dog=setTimeout(()=>{if(mine()&&!done){at('無');empty()}},12000);
+  r.onstart=()=>{at('S');if(mine()){T.ever=true;mic(true,'かずを いってね')}};
+  r.onaudiostart=()=>at('A');r.onspeechstart=()=>{voice=true;at('V')};
+  r.onresult=e=>{if(!mine())return;const last=e.results[e.results.length-1];voice=true;at(last.isFinal?'F':'R');if(done)return;
+    alts=Array.from(last,a=>a.transcript);$('#heard').textContent='「'+alts[0]+'」';
+    clearTimeout(timer);if(last.isFinal)settle();else timer=setTimeout(settle,alts.some(a=>suuji(a)!==null)?700:1500)};
+  r.onerror=e=>{if(!mine())return;at('E:'+e.error+' ');if(done)return;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){done=true;ended=true;clearTimeout(dog);
+      if(T.ever&&!T.manual){T.manual=true;T.ph='wait';button('おして はなす','ボタンを おしてね');return}  // 自動で始められない環境では、1回ずつ押してもらう
       return fail(e.error)}
-    if(e.error==='audio-capture'||e.error==='language-not-supported'){close();return fail(e.error)}
-    if(e.error==='no-speech')T.none++;
-    if(alts.length)settle();else again()};
-  r.onend=()=>{if(!mine())return;if(alts.length)settle();else{T.none++;again()}};
-  try{r.start()}catch(e){again()}
+    if(e.error==='language-not-supported'||(e.error==='audio-capture'&&!T.ever)){done=true;clearTimeout(dog);return fail(e.error)}};
+  r.onend=()=>{at('Z');if(!mine())return;ended=true;clearTimeout(timer);clearTimeout(dog);if(judged)T.gaps.push(performance.now()-judged);if(!done){if(alts.length)settle();else empty()}else if(after){const f=after;after=null;f()}};
+  try{r.start()}catch(e){at('X');ended=true;empty()}
 }
-function judge(alts,ms){
+function judge(alts,ms,next){
   const n=T.q[T.i],nums=alts.map(suuji),v=nums.find(x=>x!==null)??null,ok=v===n;T.ph='judge';
   T.out.push({n,heard:alts[0]||'',v,ok,any:nums.includes(n),ms,late:T.i>=HALF});T.i++;
   mic(false,'');$('#heard').textContent=ok?'○　'+v:v===null?(alts[0]?'「'+alts[0]+'」に きこえたよ':'きこえなかったよ'):v+' に きこえたよ';
-  const t=T;setTimeout(()=>T===t&&ask(),ok?700:1200);
+  const t=T;setTimeout(()=>T===t&&next(()=>T===t&&ask()),ok?700:1200);
 }
-function halt(){const r=T&&T.rec;if(r){r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}}}
+function halt(){const r=T&&T.rec;if(r){r.onresult=r.onerror=r.onend=r.onstart=null;T.rec=null;try{r.abort()}catch(e){}}window.speechSynthesis?.cancel()}
 
 const WHY={
   'no-api':'この開き方では、音声の聞き取りを使えません。iPhoneやiPadではSafariで開いてください。',
@@ -128,20 +143,21 @@ function fail(k){halt();T=null;lastErr=k;$('#why').textContent=WHY[k]+'（'+k+'�
 const place=()=>(navigator.standalone||matchMedia('(display-mode:standalone)').matches?'ホーム画面から':'ブラウザから')+(navigator.userAgent.match(/Version\/[\d.]+|Chrome\/\d+/)||[''])[0].replace(/^/,' ').trimEnd();
 
 let TEXT='';
-function finish(){
-  halt();const o=T.out,k=f=>o.filter(f).length,ok=k(x=>x.ok),full=o.length===N,ms=o.filter(x=>x.ok).map(x=>x.ms).sort((a,b)=>a-b),mid=ms.length?(ms[ms.length>>1]/1000).toFixed(1)+'秒':'なし';
-  const rows=[['正しく入った数',ok+' / '+o.length],['効果音なし',k(x=>x.ok&&!x.late)+' / '+k(x=>!x.late)],['効果音のすぐあと',k(x=>x.ok&&x.late)+' / '+k(x=>x.late)],['候補も使った場合',k(x=>x.any)+' / '+o.length],['入るまでの時間（中央値）',mid],['途中で止まった回数',T.hang+'回'],['声が届かなかった回数',T.none+'回'],['始め方',T.manual?'1回ずつ押す':'自動'],['開き方',place()]];
+function finish(why=''){
+  halt();const o=T.out,k=f=>o.filter(f).length,ok=k(x=>x.ok),full=o.length===N,mid=a=>{a=[...a].sort((x,y)=>x-y);return a.length?(a[a.length>>1]/1000).toFixed(1)+'秒':'なし'};
+  const rows=[['正しく入った数',ok+' / '+o.length],['効果音なし',k(x=>x.ok&&!x.late)+' / '+k(x=>!x.late)],['効果音あり',k(x=>x.ok&&x.late)+' / '+k(x=>x.late)],['候補も使った場合',k(x=>x.any)+' / '+o.length],['入るまでの時間',mid(o.filter(x=>x.ok).map(x=>x.ms))],['次に聞けるまでの時間',mid(T.gaps)],['声が届かなかった回数',T.none+'回'],['途中で切った回数',T.cut+'回'],['始め方',T.manual?'1回ずつ押す':'自動'],['開き方',place()]];
+  $('#note').hidden=why!=='deaf';$('#note').textContent=o.length?'途中から声が届かなくなりました。iOS 27で報告されている不具合と同じ症状です。この状態は、アプリを終了して開き直すまで続くことがあります。':'声が一度も届きませんでした。アプリを終了して開き直し、もう一度ためしてください。それでも同じなら、結果をコピーして送ってください。';
   const bad=o.filter(x=>!x.ok);
-  $('#judge').textContent=!full?'途中まで：'+ok+' / '+o.length:ok>=PASS?'合格：'+ok+' / '+N:'あと'+(PASS-ok)+'回で合格：'+ok+' / '+N;
+  $('#judge').textContent=why==='deaf'?'声が届かなくなりました':!full?'途中まで：'+ok+' / '+o.length:ok>=PASS?'合格：'+ok+' / '+N:'あと'+(PASS-ok)+'回で合格：'+ok+' / '+N;
   $('#tbl').replaceChildren(...rows.map(([a,b])=>{const tr=document.createElement('tr');for(const t of[a,b]){const td=document.createElement('td');td.textContent=t;tr.append(td)}return tr}));
   $('#missBox').hidden=!bad.length;$('#miss').replaceChildren(...bad.map(x=>{const li=document.createElement('li');li.textContent=x.n+' → '+(x.heard?'「'+x.heard+'」':'聞こえない');return li}));
-  TEXT=['音声のテスト',...rows.map(r=>r.join('：')),'まちがい：'+(bad.map(x=>x.n+'→'+(x.heard||'無音')).join('、')||'なし')].join('\n');
+  TEXT=['音声のテスト',...rows.map(r=>r.join('：')),'まちがい：'+(bad.map(x=>x.n+'→'+(x.heard||'無音')).join('、')||'なし'),'記録：'+T.log.slice(0,10).map((l,i)=>(i+1)+') '+l.join(' ')).join(' / ')].join('\n');
   $('#msg').textContent='';T=null;show('done');
 }
-$('#start').onclick=$('#again').onclick=$('#retry').onclick=()=>{beep();start()};
-$('#talk').onclick=()=>{if(T&&T.manual&&!$('#mic').classList.contains('on'))listen()};
-$('#skip').onclick=()=>{if(T&&T.ph!=='judge'){halt();judge([],0)}};
-$('#stop').onclick=()=>{if(T&&T.out.length)finish();else{halt();T=null;show('intro')}};
+$('#start').onclick=$('#again').onclick=$('#retry').onclick=start;
+$('#talk').onclick=()=>{if(!T||T.ph!=='wait')return;$('#talk').hidden=true;if(T.i>=HALF)T.sound=true;ready()};
+$('#skip').onclick=()=>{if(T&&T.ph!=='judge'){if(T.ph==='listen')T.cut++;halt();$('#talk').hidden=true;judge([],0,f=>f())}};
+$('#stop').onclick=()=>{if(T&&(T.out.length||T.log.length))finish();else{halt();T=null;show('intro')}};
 $('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(TEXT);$('#msg').textContent='コピーしました。'}catch(e){$('#msg').textContent='コピーできませんでした。画面を撮って残してください。'}};
 for(const id of['#back','#back2','#back3'])$(id).onclick=()=>{location.href='./'};
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&T){if(T.out.length)finish();else{halt();T=null;show('intro')}}});
