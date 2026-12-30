@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>音声のテスト｜けいさん</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="数を声で言って、正しく聞き取れるかを50回ためすページです。">
+<meta name="theme-color" content="#1763bd">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="けいさん">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<style>
+@font-face{font-family:MPR;src:url(font-500.woff2) format("woff2");font-weight:500;font-display:swap}
+@font-face{font-family:MPR;src:url(font-800.woff2) format("woff2");font-weight:800;font-display:swap}
+*{box-sizing:border-box;min-width:0}html{height:100%}
+body{margin:0;min-height:100%;background:#1763bd;color:#fff;color-scheme:light;font:500 16px/1.6 MPR,"Hiragino Maru Gothic ProN",sans-serif}
+main{max-width:520px;margin:auto;padding:20px 16px 32px}h1,h2,p,ol,ul{margin:0}h1{font-size:30px;line-height:1.25}h2{font-size:20px}[hidden]{display:none!important}
+section{display:grid;gap:16px}ol{padding-left:1.4em}
+button{font:800 19px/1.2 MPR,"Hiragino Maru Gothic ProN",sans-serif;color:#1d2333;background:#fff;border:0;border-radius:18px;min-height:52px;padding:8px 16px;box-shadow:0 5px 0 #0f4a92;touch-action:manipulation;cursor:pointer}button:active{transform:translateY(4px);box-shadow:0 1px 0 #0f4a92}
+button.go{background:#ffcf24;box-shadow:0 5px 0 #d9a400;min-height:68px;font-size:22px}:focus-visible{outline:4px solid #fff;outline-offset:2px}
+.card{background:#fff;color:#1d2333;border-radius:20px;padding:14px 18px}.two{display:grid;grid-template-columns:1fr 1fr;gap:12px}
+#num{font-weight:800;font-size:min(46vw,210px);line-height:1.1;text-align:center;padding:10px 0;font-variant-numeric:tabular-nums}
+#head{display:flex;justify-content:space-between;font-weight:800;font-size:18px}
+#mic{display:flex;align-items:center;justify-content:center;gap:12px;font-weight:800;font-size:21px;min-height:44px}#mic i{width:26px;height:26px;border-radius:50%;background:#ffffff50}#mic.on i{background:#ff5b45;animation:p 1s ease-in-out infinite alternate}@keyframes p{to{transform:scale(1.35)}}
+#heard{text-align:center;font-weight:800;font-size:24px;min-height:64px;display:grid;place-items:center;word-break:keep-all}
+table{width:100%;border-collapse:collapse}td{padding:7px 0;border-top:2px solid #e8e9ee}tr:first-child td{border:0}td:last-child{text-align:right;font-weight:800}#judge{font-weight:800;font-size:27px;line-height:1.3;text-align:center}
+#miss li{padding:3px 0}
+@media (prefers-reduced-motion:reduce){*{animation:none!important}}
+</style>
+</head>
+<body>
+<main>
+<section id="intro">
+<h1>音声のテスト</h1>
+<p>画面に出る数を声で言い、正しく聞き取れるかを50回ためします。計算アプリで声の回答を使えるかを決めるためのテストです。</p>
+<div class="card"><h2>声の送り先</h2><p>声を文字に直すとき、録音がAppleなど、ブラウザの提供元のサーバーへ送られることがあります。このページは、声も結果も保存しません。</p></div>
+<div class="card"><h2>やり方</h2><ol><li>マイクの許可を聞かれたら「許可」を選びます。</li><li>赤い丸がついたら、出ている数を言います。</li><li>後半の25回は、効果音のすぐあとに聞き取ります。</li></ol></div>
+<p>50回のうち45回以上で合格です。計算アプリと同じように、ホーム画面から開いてためしてください。</p>
+<button class="go" id="start">送り先を了解して始める</button><button id="back">けいさんに もどる</button>
+</section>
+
+<section id="test" hidden>
+<div id="head"><span id="cnt"></span><span id="score"></span></div>
+<div class="card" id="num"></div>
+<div id="mic"><i></i><span id="mt"></span></div>
+<div id="heard" aria-live="polite"></div>
+<button class="go" id="talk" hidden>おして はなす</button>
+<div class="two"><button id="skip">とばす</button><button id="stop">おわる</button></div>
+</section>
+
+<section id="done" hidden>
+<div class="card" id="judge"></div>
+<div class="card"><table id="tbl"></table></div>
+<div class="card" id="missBox"><h2>まちがえて聞こえた数</h2><ul id="miss"></ul></div>
+<button class="go" id="copy">結果をコピー</button><p id="msg" role="status"></p>
+<div class="two"><button id="again">もう一度</button><button id="back2">けいさんに もどる</button></div>
+</section>
+
+<section id="err" hidden><h1>聞き取りを始められません</h1><div class="card" id="why"></div><button class="go" id="retry">もう一度ためす</button><button id="back3">けいさんに もどる</button></section>
+</main>
+<script src="suuji.js"></script>
+<script>
+{
+const $=s=>document.querySelector(s),SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+const N=50,PASS=45,HALF=N/2;
+const show=id=>{for(const s of document.querySelectorAll('section'))s.hidden=s.id!==id;scrollTo(0,0)};
+const mix=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a};
+const range=(a,b)=>Array.from({length:b-a+1},(_,i)=>a+i);
+// 前半・後半とも、1桁を9個、10〜19を8個、20〜99を8個
+const half=()=>mix([...range(1,9),...mix(range(10,19)).slice(0,8),...mix(range(20,99)).slice(0,8)]);
+let T=null,ac=null;
+
+function beep(){try{ac=ac||new (window.AudioContext||window.webkitAudioContext)();if(ac.state==='suspended')ac.resume();[784,1047].forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain(),t=ac.currentTime+i*.11;o.type='triangle';o.frequency.value=f;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+.19)})}catch(e){}}
+
+function start(){
+  if(!SR)return fail('no-api');
+  T={q:[...half(),...half()],i:0,out:[],hang:0,none:0,tries:0,manual:false,rec:null,ph:'',ever:false};
+  show('test');$('#talk').hidden=true;ask();
+}
+function ask(){
+  if(T.i>=N)return finish();
+  T.tries=0;$('#num').textContent=T.q[T.i];$('#cnt').textContent=(T.i+1)+' / '+N;$('#score').textContent='正しく入った '+T.out.filter(o=>o.ok).length;$('#heard').textContent='';
+  if(T.manual){mic(false,'ボタンを おしてね');return}
+  if(T.i>=HALF){beep();mic(false,'');const t=T;setTimeout(()=>T===t&&listen(),420)}else listen();
+}
+const mic=(on,t)=>{$('#mic').className=on?'on':'';$('#mt').textContent=t};
+
+function listen(){
+  const t=T,r=new SR();let alts=[],timer=0,over=false;const t0=performance.now();
+  T.rec=r;T.ph='listen';r.lang='ja-JP';r.interimResults=true;r.maxAlternatives=5;r.continuous=false;
+  const mine=()=>T===t&&T.rec===r&&!over;
+  const close=()=>{over=true;clearTimeout(timer);clearTimeout(dog);r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}};
+  const again=()=>{close();T.tries++;if(T.tries>=3)judge([],0);else{mic(false,T.manual?'もういちど ボタンを おしてね':'もういちど いってね');if(!T.manual)setTimeout(()=>T===t&&T.ph==='listen'&&listen(),350)}};
+  // 何も起きないまま止まったとき
+  const dog=setTimeout(()=>{if(mine()){T.hang++;again()}},12000);
+  const settle=()=>{if(!mine())return;const ms=performance.now()-t0;close();judge(alts,ms)};
+  r.onstart=()=>{if(mine()){T.ever=true;mic(true,'かずを いってね')}};
+  r.onresult=e=>{if(!mine())return;const last=e.results[e.results.length-1];alts=Array.from(last,a=>a.transcript);$('#heard').textContent='「'+alts[0]+'」';
+    clearTimeout(timer);if(last.isFinal)settle();else if(alts.some(a=>suuji(a)!==null))timer=setTimeout(settle,700)};
+  r.onerror=e=>{if(!mine())return;
+    if(e.error==='not-allowed'||e.error==='service-not-allowed'){close();
+      if(T.ever&&!T.manual){T.manual=true;$('#talk').hidden=false;mic(false,'ボタンを おしてね');return}  // 自動で始められない環境では、1回ずつ押してもらう
+      return fail(e.error)}
+    if(e.error==='audio-capture'||e.error==='language-not-supported'){close();return fail(e.error)}
+    if(e.error==='no-speech')T.none++;
+    if(alts.length)settle();else again()};
+  r.onend=()=>{if(!mine())return;if(alts.length)settle();else{T.none++;again()}};
+  try{r.start()}catch(e){again()}
+}
+function judge(alts,ms){
+  const n=T.q[T.i],nums=alts.map(suuji),v=nums.find(x=>x!==null)??null,ok=v===n;T.ph='judge';
+  T.out.push({n,heard:alts[0]||'',v,ok,any:nums.includes(n),ms,late:T.i>=HALF});T.i++;
+  mic(false,'');$('#heard').textContent=ok?'○　'+v:v===null?(alts[0]?'「'+alts[0]+'」に きこえたよ':'きこえなかったよ'):v+' に きこえたよ';
+  const t=T;setTimeout(()=>T===t&&ask(),ok?700:1200);
+}
+function halt(){const r=T&&T.rec;if(r){r.onresult=r.onerror=r.onend=r.onstart=null;try{r.abort()}catch(e){}}}
+
+const WHY={
+  'no-api':'この開き方では、音声の聞き取りを使えません。iPhoneやiPadではSafariで開いてください。',
+  'not-allowed':'マイクか音声の聞き取りが許可されていません。端末の設定で、マイクの許可と、キーボードの「音声入力」がオンになっているかを確かめてください。',
+  'service-not-allowed':'端末が音声の聞き取りを許可していません。端末の設定で、キーボードの「音声入力」がオンになっているかを確かめてください。',
+  'audio-capture':'マイクが見つかりません。ほかのアプリがマイクを使っていないかを確かめてください。',
+  'language-not-supported':'この端末では日本語の聞き取りを使えません。'};
+let lastErr='';
+function fail(k){halt();T=null;lastErr=k;$('#why').textContent=WHY[k]+'（'+k+'・'+place()+'）';show('err')}
+const place=()=>(navigator.standalone||matchMedia('(display-mode:standalone)').matches?'ホーム画面から':'ブラウザから')+(navigator.userAgent.match(/Version\/[\d.]+|Chrome\/\d+/)||[''])[0].replace(/^/,' ').trimEnd();
+
+let TEXT='';
+function finish(){
+  halt();const o=T.out,k=f=>o.filter(f).length,ok=k(x=>x.ok),full=o.length===N,ms=o.filter(x=>x.ok).map(x=>x.ms).sort((a,b)=>a-b),mid=ms.length?(ms[ms.length>>1]/1000).toFixed(1)+'秒':'なし';
+  const rows=[['正しく入った数',ok+' / '+o.length],['効果音なし',k(x=>x.ok&&!x.late)+' / '+k(x=>!x.late)],['効果音のすぐあと',k(x=>x.ok&&x.late)+' / '+k(x=>x.late)],['候補も使った場合',k(x=>x.any)+' / '+o.length],['入るまでの時間（中央値）',mid],['途中で止まった回数',T.hang+'回'],['声が届かなかった回数',T.none+'回'],['始め方',T.manual?'1回ずつ押す':'自動'],['開き方',place()]];
+  const bad=o.filter(x=>!x.ok);
+  $('#judge').textContent=!full?'途中まで：'+ok+' / '+o.length:ok>=PASS?'合格：'+ok+' / '+N:'あと'+(PASS-ok)+'回で合格：'+ok+' / '+N;
+  $('#tbl').replaceChildren(...rows.map(([a,b])=>{const tr=document.createElement('tr');for(const t of[a,b]){const td=document.createElement('td');td.textContent=t;tr.append(td)}return tr}));
+  $('#missBox').hidden=!bad.length;$('#miss').replaceChildren(...bad.map(x=>{const li=document.createElement('li');li.textContent=x.n+' → '+(x.heard?'「'+x.heard+'」':'聞こえない');return li}));
+  TEXT=['音声のテスト',...rows.map(r=>r.join('：')),'まちがい：'+(bad.map(x=>x.n+'→'+(x.heard||'無音')).join('、')||'なし')].join('\n');
+  $('#msg').textContent='';T=null;show('done');
+}
+$('#start').onclick=$('#again').onclick=$('#retry').onclick=()=>{beep();start()};
+$('#talk').onclick=()=>{if(T&&T.manual&&!$('#mic').classList.contains('on'))listen()};
+$('#skip').onclick=()=>{if(T&&T.ph!=='judge'){halt();judge([],0)}};
+$('#stop').onclick=()=>{if(T&&T.out.length)finish();else{halt();T=null;show('intro')}};
+$('#copy').onclick=async()=>{try{await navigator.clipboard.writeText(TEXT);$('#msg').textContent='コピーしました。'}catch(e){$('#msg').textContent='コピーできませんでした。画面を撮って残してください。'}};
+for(const id of['#back','#back2','#back3'])$(id).onclick=()=>{location.href='./'};
+document.addEventListener('visibilitychange',()=>{if(document.hidden&&T){if(T.out.length)finish();else{halt();T=null;show('intro')}}});
+}
+</script>
+</body>
+</html>

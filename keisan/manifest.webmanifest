@@ -1,0 +1,16 @@
+{
+  "name": "けいさん",
+  "short_name": "けいさん",
+  "description": "まえの自分のタイムと競走する、小学1・2年生向けのたし算・ひき算アプリ",
+  "lang": "ja",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1763bd",
+  "theme_color": "#74d0ff",
+  "icons": [
+    {"src": "icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ]
+}

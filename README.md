@@ -28,3 +28,18 @@
 公開URL：https://shiosai-works.github.io/apps/shiodoki/
 
 出典：気象庁（潮位・天気予報・予報区の地図）のデータを加工して表示しています。[Weather data by Open-Meteo.com](https://open-meteo.com/)（CC BY 4.0）。地名の位置は[Geolonia 住所データ](https://github.com/geolonia/japanese-addresses)（CC BY 4.0）を加工しています。
+
+## keisan — けいさん
+
+小学1・2年生向けの、たし算・ひき算アプリです。10問を解くタイムで、まえの自分と競走します。
+
+- レベルは6つ。1桁のたし算から、くり上がり・くり下がりまで進みます
+- れんしゅう、タイムチャレンジ、まえの自分との競走の順に、自動で次へ進みます
+- 1桁の式162枚のカードを集められます。見た目は4つのテーマから選べます
+- 記録とニックネームは、この端末の中だけに保存します
+- ホーム画面に追加すると、アプリとして全画面で使えます。一度開けば、圏外でも遊べます
+- 「おうちの ひと」に、数を声で言って聞き取りを確かめるテストがあります。声は、文字に直すためにブラウザの提供元のサーバーへ送られることがあります
+
+公開URL：https://shiosai-works.github.io/apps/keisan/
+
+フォント：[M PLUS Rounded 1c](https://github.com/coz-m/MPLUS_FONTS)（SIL Open Font License 1.1）から、使う文字だけを抜き出しています。
